@@ -7,3 +7,5 @@ https://funny-tanuki-623dec.netlify.app
 - `swipe/`, `quiz/`, `histoire/` : un dossier par jeu
 - `commun/` : configuration Firebase et code partagé
 - `GUIDE.md` : guide de mise en place
+
+Ce dépôt est publié automatiquement : chaque envoi sur `main` met le site à jour.
