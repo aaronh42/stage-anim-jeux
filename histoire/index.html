@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>L'histoire – équipe</title>
+<link rel="stylesheet" href="../commun/style.css">
+<link rel="stylesheet" href="histoire.css">
+</head>
+<body>
+<div id="bandeau"></div>
+<div id="chrono" class="chrono" hidden><div class="barre"><div id="barre"></div></div><div id="secondes"></div></div>
+<main id="app" class="ecran"></main>
+
+<script src="../commun/lib/firebase-app-compat.js"></script>
+<script src="../commun/lib/firebase-database-compat.js"></script>
+<script src="../commun/config.js"></script>
+<script src="../commun/store.js"></script>
+<script src="scenario.js"></script>
+<script src="moteur.js"></script>
+<script>
+const H = Histoire, SC = H.SC, E = Util.echapper;
+const app = document.getElementById('app');
+const params = new URLSearchParams(location.search);
+const code = (params.get('partie') || '').toUpperCase().trim();
+const equipe = parseInt(params.get('equipe'), 10);
+
+if (!Store.enLigne) document.getElementById('bandeau').innerHTML = '<div class="bandeau-test">Mode test local : fonctionne seulement dans ce navigateur.</div>';
+
+// ---------- rejoindre (sans QR code) ----------
+if (!code || !equipe) {
+  app.innerHTML = `<h1>Rejoindre l'histoire</h1>
+    <p class="doux">Scanne le QR code de ton équipe, ou tape le code de la partie.</p>
+    <label>Code de la partie<input id="c" maxlength="4" autocapitalize="characters" value="${E(code)}"></label>
+    <label>Numéro d'équipe<input id="n" type="number" min="1" max="8" inputmode="numeric"></label>
+    <button id="go" class="large">Rejoindre</button>`;
+  document.getElementById('go').onclick = () => {
+    const c = document.getElementById('c').value.toUpperCase().trim(), n = document.getElementById('n').value;
+    if (c && n) location.search = `?partie=${encodeURIComponent(c)}&equipe=${encodeURIComponent(n)}`;
+  };
+} else demarrer();
+
+function demarrer() {
+  const CLE = `histoire-${code}-${equipe}`;
+  const base = H.chemin(code);
+  let config = null, etat = lire(), timer = null, selection = null, envoiEnCours = false;
+
+  function lire() { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } }
+  function sauver() {
+    localStorage.setItem(CLE, JSON.stringify(etat));
+    Store.set(`${base}/equipes/${equipe}`, {
+      nom: etat.nom || `Équipe ${equipe}`, round: etat.round || null, courant: etat.courant || null,
+      decisions: etat.decisions || [], fini: !!etat.fini, maj: Date.now(),
+    });
+  }
+  const V = () => (config && config.version) || 'france';
+
+  let configJson = 'init';
+  Store.on(`${base}/config`, (c) => {
+    const j = JSON.stringify(c);
+    if (j === configJson) return; // rien n'a changé : on ne redessine pas (garde la sélection)
+    configJson = j;
+    config = c;
+    if (c && c.round && etat.round !== c.round) { // nouvelle partie lancée par le formateur
+      const nom = etat.nom; etat = { round: c.round, nom }; if (nom) sauver();
+    }
+    rendu();
+  });
+
+  function rendu() {
+    arreterChrono();
+    if (!config) { app.innerHTML = `<h1>Partie ${E(code)}</h1><p class="doux">Partie introuvable pour l'instant… Vérifie le code avec ton formateur.</p>`; return; }
+    if (!etat.nom) return ecranNom();
+    if (etat.fini) return ecranFin();
+    if (config.etat === 'fini') return ecranArrete();
+    if (config.etat !== 'en_cours') {
+      app.innerHTML = `<div class="centre"><p class="doux">Partie ${E(code)}</p><h1>${E(etat.nom)}</h1>
+        <p>Vous êtes inscrits ✅</p><p class="doux">En attente du lancement par le formateur…</p>
+        <div class="attente"></div><p class="doux petit"><a href="#" id="renommer">Changer le nom</a></p></div>`;
+      document.getElementById('renommer').onclick = (e) => { e.preventDefault(); etat.nom = ''; rendu(); };
+      return;
+    }
+    if (!etat.courant) return ecranContexte();
+    ecranSituation();
+  }
+
+  function ecranNom() {
+    app.innerHTML = `<p class="doux">Partie ${E(code)}</p><h1>Équipe ${equipe}</h1>
+      <label>Nom de votre équipe<input id="nom" maxlength="30" value="Équipe ${equipe}"></label>
+      <button id="ok" class="large">Valider</button>`;
+    document.getElementById('ok').onclick = () => {
+      etat.nom = document.getElementById('nom').value.trim() || `Équipe ${equipe}`;
+      etat.round = config.round; sauver(); rendu();
+    };
+  }
+
+  function ecranContexte() {
+    app.innerHTML = `<p class="doux">${E(etat.nom)}</p>
+      <div class="titre-hist">${H.bi(SC.titre, V(), 'h1')}</div>
+      <div class="carte texte">${H.bi(SC.contexte, V(), 'p')}</div>
+      <p class="doux">Vous aurez ${H.NB_CHOIX} choix à faire. Discutez en équipe, mais attention au chrono ⏱️</p>
+      <button id="go" class="large">On est prêts !</button>`;
+    document.getElementById('go').onclick = () => {
+      etat.courant = H.resoudre(SC.debut, []); etat.drapeaux = []; etat.decisions = []; etat.debut = Date.now(); sauver(); rendu();
+    };
+  }
+
+  function ecranSituation() {
+    const id = etat.courant, n = SC.situations[id];
+    const k = (etat.decisions || []).length + 1;
+    const ord = H.ordre(n, `${config.round}-${equipe}-${id}`);
+    selection = null;
+    app.innerHTML = `
+      ${etat.puis ? `<div class="puis">${H.bi(etat.puis, V(), 'p')}</div>` : ''}
+      <p class="etape">Choix ${k} / ${H.NB_CHOIX}</p>
+      <div class="titre-sit">${H.bi(n.titre, V(), 'h2')}</div>
+      <div class="carte texte">${H.bi(n.texte, V(), 'p')}</div>
+      <div class="choix">${ord.map((i, pos) => `<button class="option sec" data-i="${i}"><span class="lettre">${'ABCD'[pos]}</span><span class="t">${H.bi(n.choix[i].t, V(), 'span')}</span></button>`).join('')}</div>
+      <button id="valider" class="large" disabled>Valider notre choix</button>`;
+    app.querySelectorAll('.option').forEach((b) => b.onclick = () => {
+      app.querySelectorAll('.option').forEach((x) => x.classList.remove('choisi'));
+      b.classList.add('choisi'); selection = +b.dataset.i; document.getElementById('valider').disabled = false;
+    });
+    document.getElementById('valider').onclick = () => { if (selection !== null) decider(selection); };
+    window.scrollTo(0, 0);
+
+    if (!etat.debutSit || etat.sitChrono !== id + k) { etat.debutSit = Date.now(); etat.sitChrono = id + k; sauver(); }
+    const total = H.duree(n, config.minuteur) * 1000;
+    const zone = document.getElementById('chrono'), barre = document.getElementById('barre'), sec = document.getElementById('secondes');
+    zone.hidden = false;
+    let vibre = false;
+    const tic = () => {
+      const reste = total - (Date.now() - etat.debutSit);
+      if (reste <= 0) { decider(-1); return; }
+      const s = Math.ceil(reste / 1000);
+      sec.textContent = s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`;
+      barre.style.width = (100 * reste / total) + '%';
+      zone.classList.toggle('urgent', reste <= Math.min(10000, total * 0.34));
+      if (reste <= 5000 && !vibre) { vibre = true; if (navigator.vibrate) navigator.vibrate([150, 80, 150]); }
+    };
+    tic(); timer = setInterval(tic, 200);
+  }
+
+  function decider(i) {
+    if (envoiEnCours) return; envoiEnCours = true;
+    arreterChrono();
+    const id = etat.courant, n = SC.situations[id];
+    const c = i >= 0 ? n.choix[i] : Object.assign({ s: -2 }, n.surTemps);
+    etat.decisions = (etat.decisions || []).concat([{ sit: id, c: i, s: c.s, ms: Date.now() - etat.debutSit }]);
+    if (c.drapeau) etat.drapeaux = (etat.drapeaux || []).concat([c.drapeau]);
+    etat.puis = c.puis || null;
+    etat.debutSit = null;
+    if (c.suite === 'fin' || etat.decisions.length >= H.NB_CHOIX) { etat.fini = true; etat.courant = null; }
+    else etat.courant = H.resoudre(c.suite, etat.drapeaux);
+    sauver();
+    app.innerHTML = `<div class="centre transition"><h1>${i >= 0 ? 'Choix enregistré' : '⏰ Temps écoulé !'}</h1>
+      <p class="doux">${i >= 0 ? 'La suite arrive…' : 'Vous n\'avez pas décidé à temps.'}</p></div>`;
+    setTimeout(() => { envoiEnCours = false; rendu(); }, i >= 0 ? 1200 : 2200);
+  }
+
+  function ecranFin() {
+    const d = etat.decisions || [];
+    let html = `<div class="centre"><h1>Fin de l'histoire</h1>
+      ${etat.puis ? `<div class="puis">${H.bi(etat.puis, V(), 'p')}</div>` : ''}
+      <p>${E(etat.nom)} a fait ses ${d.length} choix.</p>`;
+    if (config && config.reveler) {
+      html += `<div class="note">${H.note20(d)}<small> / 20</small></div></div><h2>Votre parcours</h2>`;
+      d.forEach((x, k) => {
+        const n = SC.situations[x.sit], c = x.c >= 0 ? n.choix[x.c] : null;
+        html += `<div class="carte recap"><div class="ligne"><b>${k + 1}. ${E(H.txt(n.titre, V(), 'fr'))}</b><span class="score ${H.couleurScore(x.s)}">${x.s > 0 ? '+' : ''}${x.s}</span></div>
+          ${c ? `<div class="choixfait">${H.bi(c.t, V(), 'p')}</div>` : '<p><i>⏰ Pas de décision à temps</i></p>'}
+          ${c ? `<div class="pourquoi">${H.bi(c.pourquoi, V(), 'p')}</div>` : ''}</div>`;
+      });
+    } else html += `<p class="doux">Attendez le débrief du formateur.</p></div>`;
+    app.innerHTML = html;
+  }
+
+  function ecranArrete() {
+    app.innerHTML = `<div class="centre"><h1>Partie terminée</h1><p class="doux">Le formateur a arrêté la partie. Place au débrief !</p></div>`;
+  }
+
+  function arreterChrono() { clearInterval(timer); timer = null; document.getElementById('chrono').hidden = true; }
+}
+</script>
+</body>
+</html>

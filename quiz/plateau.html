@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plateau – Quiz des thèmes</title>
+<link rel="stylesheet" href="../commun/style.css">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="../commun/lib/firebase-app-compat.js"></script>
+<script src="../commun/lib/firebase-database-compat.js"></script>
+<script src="../commun/config.js"></script>
+<script src="../commun/store.js"></script>
+<script src="questions.js"></script>
+<script src="quiz.js"></script>
+<script>
+// Écran à projeter : il ne fait qu'afficher ce que le formateur pilote depuis admin.html.
+const { esc, bi, libellePts, fini, htmlScores, htmlPlateau, normaliser } = Quiz;
+const app = document.getElementById('app');
+const code = (new URLSearchParams(location.search).get('code') || '').toUpperCase();
+let etat = null, questions = null;
+
+function afficher() {
+  if (!code) {
+    app.innerHTML = `<div class="accueil-plateau"><div>
+      <h1>🎯 Quiz des thèmes</h1>
+      <p>Tape le code de la partie affiché sur l'écran formateur :</p>
+      <form onsubmit="location.search='?code='+this.c.value.trim().toUpperCase();return false">
+        <input name="c" maxlength="6" style="max-width:8em;text-align:center;font-size:1.2em;text-transform:uppercase" autofocus>
+        <button class="btn-or" style="margin-top:.5em">Afficher</button></form></div></div>`;
+    return;
+  }
+  if (!etat || !questions) {
+    app.innerHTML = `<div class="accueil-plateau">En attente de la partie <span class="code">${esc(code)}</span>…</div>`;
+    return;
+  }
+  const bandeau = questions.exemple ? '<div class="bandeau-exemple">QUESTIONS D\'EXEMPLE PROVISOIRES</div>' : '';
+  if (fini(etat)) {
+    const [a, b] = etat.equipes;
+    const gagnant = a.score === b.score ? 'Égalité !' : '🏆 ' + esc((a.score > b.score ? a : b).nom) + ' gagne !';
+    app.innerHTML = `${bandeau}<div class="question-vue fin" style="position:static;min-height:90vh">
+      <div class="gagnant">${gagnant}</div>${htmlScores(etat, false)}</div>`;
+    return;
+  }
+  if (etat.actuelle) {
+    const { t, n } = etat.actuelle, th = questions.themes[t], q = th.questions[n];
+    let verdict = '';
+    if (etat.verdict) verdict = etat.verdict.bon
+      ? `<div class="verdict" style="color:#4ade80">✓ Bonne réponse ! +${libellePts(etat.verdict.pts)}</div>`
+      : '<div class="verdict" style="color:#f87171">✗ Raté… 0 point</div>';
+    const titreHe = th.titre_he && etat.langue !== 'fr' ? ` · <span class="he">${esc(th.titre_he)}</span>` : '';
+    app.innerHTML = `<div class="question-vue">
+      <div class="entete">${esc(th.titre)}${titreHe} — ${libellePts(n + 1)}</div>
+      <div class="equipe-joue" style="color:var(--eq${etat.tour})">${esc(etat.equipes[etat.tour].nom)} répond</div>
+      <div class="texte">${bi(etat, q.q, q.q_he)}</div>
+      ${verdict}
+    </div>`;
+    return;
+  }
+  app.innerHTML = bandeau + htmlScores(etat, false) + htmlPlateau(etat, questions, false);
+}
+
+if (code) Store.on(Quiz.RACINE + code, (v) => {
+  etat = v && v.etat ? normaliser(v.etat) : null;
+  questions = v && v.questions ? v.questions : null;
+  afficher();
+});
+afficher();
+</script>
+</body>
+</html>

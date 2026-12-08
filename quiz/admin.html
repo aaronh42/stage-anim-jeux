@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formateur – Quiz des thèmes</title>
+<link rel="stylesheet" href="../commun/style.css">
+<link rel="stylesheet" href="quiz.css">
+</head>
+<body>
+<div id="bandeau"></div>
+<div id="app"></div>
+<script src="../commun/lib/firebase-app-compat.js"></script>
+<script src="../commun/lib/firebase-database-compat.js"></script>
+<script src="../commun/config.js"></script>
+<script src="../commun/store.js"></script>
+<script src="questions.js"></script>
+<script src="quiz.js"></script>
+<script>
+// Écran FORMATEUR : c'est ici qu'on choisit les cases et qu'on valide bon / faux.
+// Le plateau (plateau.html?code=XXXX) se met à jour tout seul, sur le projecteur.
+const { esc, cle, libellePts, fini, htmlScores, htmlPlateau, normaliser } = Quiz;
+const app = document.getElementById('app');
+if (!Store.enLigne) document.getElementById('bandeau').innerHTML =
+  '<div class="bandeau-test">Mode test local : le plateau doit être ouvert sur le même ordinateur (bouton « Ouvrir le plateau ici »).</div>';
+
+let code = localStorage.getItem('quiz-admin-code');
+let etat = Quiz.etatInitial(), questions = Quiz.questionsLocales();
+let historique = [], ecran = 'jeu';   // jeu | editeur
+const chemin = () => Quiz.RACINE + code;
+const lienPlateau = () => new URL('plateau.html?code=' + code, location.href).href;
+
+/* ---------- Partie ---------- */
+async function demarrer() {
+  if (code) {
+    const v = await Store.get(chemin());
+    if (v && v.etat) { etat = normaliser(v.etat); if (v.questions) questions = v.questions; }
+    else code = null;
+  }
+  if (!code) await creerPartie();
+  afficher();
+}
+async function creerPartie(garderNoms) {
+  const anciens = etat;
+  code = Util.codePartie();
+  localStorage.setItem('quiz-admin-code', code);
+  etat = Quiz.etatInitial();
+  if (garderNoms) { etat.langue = anciens.langue; etat.equipes.forEach((e, i) => e.nom = anciens.equipes[i].nom); }
+  questions = Quiz.questionsLocales();
+  historique = [];
+  await envoyer();
+}
+function envoyer() { return Store.set(chemin(), { etat, questions, maj: Date.now() }); }
+async function reprendre() {
+  const c = (prompt('Code de la partie à reprendre :') || '').trim().toUpperCase();
+  if (!c) return;
+  const v = await Store.get(Quiz.RACINE + c);
+  if (!v || !v.etat) return alert('Aucune partie avec ce code.');
+  code = c; localStorage.setItem('quiz-admin-code', code);
+  etat = normaliser(v.etat); questions = v.questions || questions; historique = []; afficher();
+}
+
+/* ---------- Actions ---------- */
+function modifier(fn) {
+  historique.push(JSON.stringify(etat));
+  if (historique.length > 60) historique.shift();
+  fn(); envoyer(); afficher();
+}
+function annuler() { if (!historique.length) return; etat = JSON.parse(historique.pop()); envoyer(); afficher(); }
+function choisirCase(t, n) {
+  if (etat.cases[cle(t, n)]) return;
+  modifier(() => { etat.actuelle = { t, n }; etat.reponseVisible = false; etat.verdict = null; });
+}
+function valider(bon) {
+  const { t, n } = etat.actuelle, pts = n + 1;
+  modifier(() => {
+    etat.cases[cle(t, n)] = { equipe: etat.tour, bon };
+    if (bon) etat.equipes[etat.tour].score += pts;
+    etat.verdict = { bon, pts, equipe: etat.tour };
+  });
+}
+function retourPlateau() {
+  modifier(() => {
+    if (etat.verdict) etat.tour = 1 - etat.tour;   // au tour de l'autre équipe
+    etat.actuelle = null; etat.verdict = null; etat.reponseVisible = false;
+  });
+}
+function ajuster(i, d) { modifier(() => etat.equipes[i].score += d); }
+function donnerTour(i) { modifier(() => etat.tour = i); }
+async function nouvellePartie() {
+  if (!confirm('Recommencer une partie à zéro ? (Le plateau projeté devra être rouvert avec le nouveau code.)')) return;
+  await creerPartie(true); afficher();
+}
+function ouvrirPlateauIci() { window.open(lienPlateau(), 'plateau-quiz', 'width=1280,height=720'); }
+
+/* ---------- Affichage ---------- */
+function afficher() {
+  if (!code) { app.innerHTML = '<p class="centre">Chargement…</p>'; return; }
+  if (ecran === 'editeur') return afficherEditeur();
+  const barre = `<div class="barre">
+    <h1>🎯 Quiz des thèmes</h1>
+    <span>Partie <span class="code">${esc(code)}</span></span>
+    <button class="btn-or" onclick="ouvrirPlateauIci()">📽️ Ouvrir le plateau ici</button>
+    <button class="btn-gris" onclick="annuler()" ${historique.length ? '' : 'disabled'}>↩️ Annuler</button>
+    <span class="espace"></span>
+    <label style="margin:0">Langue :
+      <select onchange="modifier(()=>etat.langue=this.value)">
+        <option value="fr" ${etat.langue === 'fr' ? 'selected' : ''}>Français</option>
+        <option value="both" ${etat.langue === 'both' ? 'selected' : ''}>Français + hébreu</option>
+        <option value="he" ${etat.langue === 'he' ? 'selected' : ''}>Hébreu</option>
+      </select></label>
+    <button class="btn-gris" onclick="ecran='editeur';afficher()">✏️ Modifier les questions</button>
+    <button class="btn-rouge" onclick="nouvellePartie()">🔄 Nouvelle partie</button>
+  </div>`;
+  const bandeau = questions.exemple ? '<div class="bandeau-exemple">Questions d\'exemple provisoires : clique sur « ✏️ Modifier les questions » pour mettre les tiennes</div>' : '';
+
+  let centre;
+  if (etat.actuelle) {
+    const { t, n } = etat.actuelle, th = questions.themes[t], q = th.questions[n], pts = n + 1;
+    const eq = etat.equipes[etat.tour];
+    const he = q.q_he ? `<div class="he" dir="rtl" style="margin-top:.6em;opacity:.85">${esc(q.q_he)}</div>` : '';
+    centre = `<div class="panneau">
+      <h2>${esc(th.titre)} — ${libellePts(pts)} · <span style="color:var(--eq${etat.tour})">${esc(eq.nom)} répond</span></h2>
+      <div class="q">${esc(q.q)}</div>
+      ${he}
+      <div class="actions">
+        ${etat.verdict ? `
+          <div style="font-size:1.3em;font-weight:800;align-self:center">${etat.verdict.bon ? '✅ +' + libellePts(pts) + ' pour ' + esc(eq.nom) : '❌ 0 point'}</div>
+          <button class="btn-bleu" onclick="retourPlateau()">➡️ Retour au plateau (au tour de ${esc(etat.equipes[1 - etat.tour].nom)})</button>`
+        : `
+          <button class="btn-vert" onclick="valider(true)">✅ Bonne réponse (+${pts})</button>
+          <button class="btn-rouge" onclick="valider(false)">❌ Mauvaise réponse (0 point)</button>
+          <button class="btn-gris" onclick="modifier(()=>{etat.actuelle=null;etat.reponseVisible=false})">← Choisir une autre case</button>`}
+      </div>
+    </div>`;
+  } else if (fini(etat)) {
+    centre = '<div class="panneau"><h2>🏁 Partie terminée</h2><p>Les 15 questions ont été jouées : le plateau affiche le gagnant.</p></div>' + htmlPlateau(etat, questions, false);
+  } else {
+    centre = `<p class="aide centre">Clique sur la case choisie par <b style="color:var(--eq${etat.tour})">${esc(etat.equipes[etat.tour].nom)}</b>.</p>` + htmlPlateau(etat, questions, true);
+  }
+
+  const reglages = `<div class="panneau">
+    <h2>Équipes</h2>
+    ${etat.equipes.map((e, i) => `<label>Nom de l'équipe ${i + 1}
+      <input type="text" value="${esc(e.nom)}" onchange="modifier(()=>etat.equipes[${i}].nom=this.value||'Équipe ${i + 1}')"></label>`).join('')}
+    <h2 style="margin-top:1em">Plateau à projeter</h2>
+    <p>Sur l'ordinateur branché au projecteur, ouvre ce lien (ou va sur la page « plateau » et tape le code <span class="code">${esc(code)}</span>) :<br>
+      <a class="lien-plateau" href="${esc(lienPlateau())}" target="_blank">${esc(lienPlateau())}</a></p>
+    <p class="aide">Si tout se fait sur un seul ordinateur : « Ouvrir le plateau ici », glisse la fenêtre sur l'écran du projecteur et mets-la en plein écran (F11, ou ⌃⌘F sur Mac).</p>
+    <p><button class="btn-gris" onclick="reprendre()">Reprendre une autre partie avec son code</button></p>
+  </div>`;
+  app.innerHTML = barre + bandeau + `<div class="admin">${htmlScores(etat, true)}${centre}</div>` + reglages;
+}
+
+/* ---------- Éditeur de questions ---------- */
+function afficherEditeur() {
+  const champ = (id, val, he, zone) => zone
+    ? `<textarea id="${id}" ${he ? 'dir="rtl" class="he"' : ''}>${esc(val)}</textarea>`
+    : `<input type="text" id="${id}" value="${esc(val)}" ${he ? 'dir="rtl" class="he"' : ''}>`;
+  let h = `<div class="barre"><h1>✏️ Modifier les questions</h1><span class="espace"></span>
+    <button class="btn-vert" onclick="enregistrerQuestions()">💾 Enregistrer</button>
+    <button class="btn-gris" onclick="ecran='jeu';afficher()">Fermer sans enregistrer</button></div>
+    <div class="panneau editeur">
+    <p class="aide">Remplis les 5 thèmes et leurs 3 questions (1, 2 et 3 points). Les cases en hébreu sont facultatives :
+    elles ne servent que si tu choisis « Français + hébreu » ou « Hébreu ». Tes questions restent enregistrées dans ce navigateur.</p>`;
+  questions.themes.forEach((th, t) => {
+    h += `<fieldset><legend>Thème ${t + 1}</legend>
+      <div class="niv" style="border:none;padding:0"><label>Nom du thème ${champ(`t${t}`, th.titre)}</label>
+      <label>En hébreu ${champ(`t${t}he`, th.titre_he, true)}</label></div>`;
+    th.questions.forEach((q, n) => {
+      h += `<div class="niv"><b>Niveau ${n + 1} (${libellePts(n + 1)})</b>
+        <label>Question ${champ(`q${t}${n}`, q.q, false, true)}</label>
+        <label>Question en hébreu ${champ(`q${t}${n}he`, q.q_he, true, true)}</label>
+</div>`;
+    });
+    h += '</fieldset>';
+  });
+  h += `<div style="display:flex;gap:.6em;flex-wrap:wrap">
+      <button class="btn-vert" onclick="enregistrerQuestions()">💾 Enregistrer</button>
+      <button class="btn-gris" onclick="copierQuestions()">📋 Copier toutes les questions</button>
+      <button class="btn-gris" onclick="collerQuestions()">📥 Coller des questions copiées</button>
+      <button class="btn-rouge" onclick="remettreExemples()">Remettre les questions d'exemple</button>
+    </div></div>`;
+  app.innerHTML = h;
+  window.scrollTo(0, 0);
+}
+function lireEditeur() {
+  const v = (id) => document.getElementById(id).value.trim();
+  return { exemple: false, themes: [0, 1, 2, 3, 4].map((t) => ({
+    titre: v(`t${t}`) || `Thème ${t + 1}`, titre_he: v(`t${t}he`),
+    questions: [0, 1, 2].map((n) => ({ q: v(`q${t}${n}`), q_he: v(`q${t}${n}he`) })),
+  })) };
+}
+function enregistrerQuestions() {
+  questions = lireEditeur();
+  localStorage.setItem(Quiz.CLE_QUESTIONS, JSON.stringify(questions));
+  ecran = 'jeu'; envoyer(); afficher();
+}
+function copierQuestions() {
+  const txt = JSON.stringify(lireEditeur());
+  navigator.clipboard.writeText(txt).then(() => alert('Questions copiées ! Tu peux les coller dans un message pour les garder ou les envoyer.'),
+    () => prompt('Copie ce texte :', txt));
+}
+function collerQuestions() {
+  const txt = prompt('Colle ici le texte copié avec « Copier toutes les questions » :');
+  if (!txt) return;
+  try {
+    const q = JSON.parse(txt);
+    if (!q.themes || q.themes.length !== 5) throw 0;
+    q.exemple = false; questions = q; afficherEditeur();
+    alert('Questions chargées. Vérifie-les puis clique sur « Enregistrer ».');
+  } catch (e) { alert('Ce texte n\'est pas reconnu.'); }
+}
+function remettreExemples() {
+  if (!confirm('Effacer tes questions et remettre les questions d\'exemple ?')) return;
+  localStorage.removeItem(Quiz.CLE_QUESTIONS);
+  questions = Quiz.questionsLocales(); ecran = 'jeu'; envoyer(); afficher();
+}
+
+afficher();
+demarrer();
+</script>
+</body>
+</html>

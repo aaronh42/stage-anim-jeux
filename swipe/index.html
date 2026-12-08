@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14161f">
+<title>Bien ou pas bien ?</title>
+<link rel="stylesheet" href="../commun/style.css">
+<style>
+  html,body{overflow:hidden;overscroll-behavior:none}
+  #app{height:100dvh;display:flex;flex-direction:column}
+  .ecran{flex:1;display:flex;flex-direction:column;justify-content:center;padding:1.5rem;max-width:520px;width:100%;margin:0 auto;gap:1rem}
+  .gros{font-size:3.2rem;margin:0}
+  /* --- jeu --- */
+  .entete{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1rem;font-weight:600}
+  .barre{height:6px;background:var(--carte);margin:0 1rem;border-radius:3px;overflow:hidden}
+  .barre>div{height:100%;background:var(--accent);transition:width .3s}
+  .pile{position:relative;flex:1;margin:.8rem 1rem .4rem}
+  .carte{position:absolute;inset:0;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 10px 30px #0008;touch-action:none;user-select:none;-webkit-user-select:none;will-change:transform}
+  .carte img,.carte video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+  .tampon{position:absolute;top:24px;padding:.2em .5em;border:5px solid;border-radius:12px;font-size:2rem;font-weight:900;opacity:0;z-index:2;letter-spacing:.05em}
+  .tampon.oui{left:20px;color:var(--vert);transform:rotate(-14deg)}
+  .tampon.non{right:20px;color:var(--rouge);transform:rotate(14deg)}
+  .son{position:absolute;bottom:14px;right:14px;z-index:3;background:#000a;color:#fff;border-radius:50%;width:48px;height:48px;padding:0;font-size:1.3rem}
+  .boutons{display:flex;gap:1rem;padding:.4rem 1rem calc(1rem + env(safe-area-inset-bottom))}
+  .boutons button{flex:1;font-size:1.15rem;padding:1em;color:#fff}
+  .boutons .non{background:var(--rouge)} .boutons .oui{background:var(--vert)}
+  .aide{display:flex;justify-content:space-between;font-size:1.1rem}
+  .vignette{max-height:38vh;max-width:100%;border-radius:14px;align-self:center;object-fit:contain;background:#000}
+  .resultat{font-size:1.6rem;font-weight:800}
+</style>
+</head>
+<body>
+<div id="bandeau"></div>
+<div id="app"></div>
+
+<script src="../commun/lib/firebase-app-compat.js"></script>
+<script src="../commun/lib/firebase-database-compat.js"></script>
+<script src="../commun/config.js"></script>
+<script src="../commun/store.js"></script>
+<script src="medias.js"></script>
+<script src="jeu.js"></script>
+<script>
+const E = Util.echapper;
+const app = document.getElementById('app');
+if (!Store.enLigne) document.getElementById('bandeau').innerHTML = '<div class="bandeau-test">Mode test local (Firebase pas encore configuré)</div>';
+
+let code = (new URLSearchParams(location.search).get('p') || '').toUpperCase().trim();
+let pid = null, ordre = null, etat = undefined, moi = undefined, cleEcran = '', son = false;
+let stopEtat = null, stopMoi = null;
+
+const cleLocale = () => 'swipe-joueur-' + code;
+const cheminJoueur = () => Jeu.RACINE + code + '/joueurs/' + pid;
+// en ligne : on retient le joueur sur le téléphone ; en mode test local : par onglet (pour simuler plusieurs joueurs)
+const memoire = Store.enLigne ? localStorage : sessionStorage;
+function sauver() { memoire.setItem(cleLocale(), JSON.stringify({ pid, ordre })); }
+
+function demarrer() {
+  if (!code) return ecranCode();
+  const s = JSON.parse(memoire.getItem(cleLocale()) || 'null');
+  if (s) { pid = s.pid; ordre = s.ordre; }
+  stopEtat = Store.on(Jeu.RACINE + code + '/etat', (v) => { etat = v; rendre(); });
+  ecouterMoi();
+}
+function ecouterMoi() {
+  if (stopMoi) stopMoi();
+  if (!pid) { moi = null; return; }
+  stopMoi = Store.on(cheminJoueur(), (v) => { moi = v; rendre(); });
+}
+
+function afficher(cle, html) { if (cle === cleEcran) return false; cleEcran = cle; app.innerHTML = html; return true; }
+
+function rendre() {
+  if (etat === undefined || (pid && moi === undefined)) return;
+  if (!etat) return ecranCode('Partie « ' + E(code) + ' » introuvable. Vérifie le code.');
+  if (!moi) {
+    if (etat.statut === 'attente' || etat.statut === 'jeu') return ecranNom();
+    return afficher('tard', `<div class="ecran centre"><p class="gros">⏱️</p><h2>La partie est terminée</h2><p class="doux">Regarde l'écran du formateur.</p></div>`);
+  }
+  if (etat.statut === 'attente') return afficher('attente', `<div class="ecran centre"><p class="gros">✅</p><h2>Salut ${E(moi.nom)} !</h2><p>Tu es inscrit·e. La partie va bientôt commencer…</p>
+      <div class="aide doux"><span>⬅️ Pas bien</span><span>Bien ➡️</span></div>
+      <p class="doux">Swipe la photo ou la vidéo à <b class="vert">droite</b> si c'est une bonne pratique, à <b class="rouge">gauche</b> sinon. Tu peux aussi utiliser les boutons.</p></div>`);
+  if (etat.statut === 'jeu') return moi.fin ? ecranFini() : ecranJeu();
+  if (etat.statut === 'classement') return ecranClassement();
+  if (etat.statut === 'debrief') return ecranDebrief();
+}
+
+function ecranCode(msg) {
+  cleEcran = 'code';
+  app.innerHTML = `<form class="ecran centre" id="f"><p class="gros">👍👎</p><h1>Bien ou pas bien ?</h1>
+    ${msg ? `<p class="rouge">${msg}</p>` : ''}
+    <input id="c" placeholder="Code de la partie" autocapitalize="characters" maxlength="6" style="text-align:center;font-size:1.5rem;letter-spacing:.2em" value="${E(code)}">
+    <button>Rejoindre</button></form>`;
+  document.getElementById('f').onsubmit = (e) => {
+    e.preventDefault(); const c = document.getElementById('c').value.toUpperCase().trim(); if (!c) return;
+    location.search = '?p=' + encodeURIComponent(c);
+  };
+}
+
+function ecranNom() {
+  if (!afficher('nom', `<form class="ecran centre" id="f"><p class="gros">👋</p><h1>Bien ou pas bien ?</h1>
+    <p>Partie <b>${E(code)}</b></p>
+    <input id="n" placeholder="Ton prénom" maxlength="24" autocomplete="given-name" required>
+    <button>C'est parti</button></form>`)) return;
+  const n = document.getElementById('n'); n.focus();
+  document.getElementById('f').onsubmit = (e) => {
+    e.preventDefault(); const nom = n.value.trim(); if (!nom) return;
+    pid = Util.id(); ordre = Util.melanger(MEDIAS.map((m) => m.id)); sauver();
+    Store.set(Jeu.RACINE + code + '/joueurs/' + pid, { nom, rejoint: Date.now() });
+    ecouterMoi();
+  };
+}
+
+// ------------------------------------------------------------------ JEU
+let repondu = null, courant = null, verrou = false, cache = {};
+
+function creerMedia(m) {
+  if (cache[m.id]) return cache[m.id];
+  let el;
+  if (m.type === 'video') {
+    el = document.createElement('video');
+    Object.assign(el, { src: m.src, poster: m.poster || '', muted: true, loop: true, playsInline: true, preload: 'auto' });
+    el.setAttribute('playsinline', ''); el.setAttribute('webkit-playsinline', ''); el.setAttribute('muted', '');
+  } else { el = new Image(); el.src = m.src; el.alt = ''; el.draggable = false; }
+  return (cache[m.id] = el);
+}
+
+function ecranJeu() {
+  if (cleEcran === 'jeu') return;
+  if (!ordre) { ordre = Util.melanger(MEDIAS.map((m) => m.id)); sauver(); }
+  ordre = ordre.filter((id) => Jeu.media(id)).concat(MEDIAS.map((m) => m.id).filter((id) => !ordre.includes(id)));
+  repondu = Object.assign({}, moi.rep || {});
+  if (!moi.debut) Store.update(cheminJoueur(), { debut: Date.now() });
+  afficher('jeu', `<div class="entete"><span id="prog"></span><span class="doux">${E(moi.nom)}</span></div>
+    <div class="barre"><div id="barre"></div></div>
+    <div class="pile" id="pile"></div>
+    <div class="boutons"><button class="non" id="bNon">✗ Pas bien</button><button class="oui" id="bOui">✓ Bien</button></div>`);
+  document.getElementById('bNon').onclick = () => choisir('gauche');
+  document.getElementById('bOui').onclick = () => choisir('droite');
+  carteSuivante();
+}
+
+function carteSuivante() {
+  const reste = ordre.filter((id) => !repondu[id]);
+  const fait = ordre.length - reste.length;
+  document.getElementById('prog').textContent = Math.min(fait + 1, ordre.length) + ' / ' + ordre.length;
+  document.getElementById('barre').style.width = (100 * fait / ordre.length) + '%';
+  if (!reste.length) return terminer();
+  courant = Jeu.media(reste[0]);
+  const pile = document.getElementById('pile');
+  pile.innerHTML = '';
+  const carte = document.createElement('div'); carte.className = 'carte';
+  carte.innerHTML = '<div class="tampon oui">BIEN</div><div class="tampon non">PAS BIEN</div>';
+  const el = creerMedia(courant); carte.appendChild(el);
+  if (courant.type === 'video') {
+    el.muted = !son; el.currentTime = 0;
+    el.play().catch(() => { el.muted = true; son = false; majSon(); el.play().catch(() => {}); });
+    const b = document.createElement('button'); b.className = 'son'; b.id = 'son';
+    b.onpointerdown = (e) => e.stopPropagation();
+    b.onclick = () => { son = !son; el.muted = !son; if (el.paused) el.play().catch(() => {}); majSon(); };
+    carte.appendChild(b); majSon();
+  }
+  pile.appendChild(carte);
+  activerGlisser(carte);
+  if (reste[1]) creerMedia(Jeu.media(reste[1])); // précharge la suivante
+}
+function majSon() { const b = document.getElementById('son'); if (b) b.textContent = son ? '🔊' : '🔇'; }
+
+function activerGlisser(carte) {
+  let x0 = null, dx = 0;
+  const oui = carte.querySelector('.tampon.oui'), non = carte.querySelector('.tampon.non');
+  carte.addEventListener('pointerdown', (e) => { if (verrou) return; x0 = e.clientX; dx = 0; carte.style.transition = 'none'; carte.setPointerCapture(e.pointerId); });
+  carte.addEventListener('pointermove', (e) => {
+    if (x0 === null) return; dx = e.clientX - x0;
+    carte.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    oui.style.opacity = Math.max(0, Math.min(1, dx / 100)); non.style.opacity = Math.max(0, Math.min(1, -dx / 100));
+  });
+  const fin = () => {
+    if (x0 === null) return; x0 = null;
+    if (Math.abs(dx) > Math.min(110, carte.offsetWidth * 0.28)) return choisir(dx > 0 ? 'droite' : 'gauche');
+    carte.style.transition = 'transform .25s'; carte.style.transform = ''; oui.style.opacity = non.style.opacity = 0;
+  };
+  carte.addEventListener('pointerup', fin); carte.addEventListener('pointercancel', fin);
+}
+
+function choisir(c) {
+  if (verrou || !courant) return; verrou = true;
+  const m = courant; const r = { c, t: Date.now() };
+  repondu[m.id] = r;
+  Store.set(cheminJoueur() + '/rep/' + m.id, r);
+  const carte = document.querySelector('.carte');
+  if (navigator.vibrate) navigator.vibrate(15);
+  if (carte) {
+    carte.querySelector(c === 'droite' ? '.tampon.oui' : '.tampon.non').style.opacity = 1;
+    carte.style.transition = 'transform .3s ease-in';
+    carte.style.transform = `translateX(${c === 'droite' ? '' : '-'}150vw) rotate(${c === 'droite' ? 30 : -30}deg)`;
+    const v = carte.querySelector('video'); if (v) setTimeout(() => v.pause(), 280);
+  }
+  setTimeout(() => { verrou = false; carteSuivante(); }, 300);
+}
+document.addEventListener('keydown', (e) => { if (cleEcran !== 'jeu') return; if (e.key === 'ArrowLeft') choisir('gauche'); if (e.key === 'ArrowRight') choisir('droite'); });
+
+function terminer() {
+  courant = null;
+  const tmp = { rep: repondu }; const score = Jeu.score(tmp);
+  Store.update(cheminJoueur(), { fin: Date.now(), score });
+  cleEcran = ''; moi = Object.assign({}, moi, { rep: repondu, fin: Date.now() }); ecranFini();
+}
+
+function ecranFini() {
+  afficher('fini', `<div class="ecran centre"><p class="gros">🎉</p><h2>Bravo ${E(moi.nom)}, c'est fini !</h2>
+    <p class="resultat">${Jeu.score(moi)} / ${MEDIAS.length}</p><p class="doux">bonnes réponses. Attends le classement sur l'écran du formateur…</p></div>`);
+}
+
+async function ecranClassement() {
+  if (cleEcran === 'classement') return; cleEcran = 'classement';
+  app.innerHTML = '<div class="ecran centre"><p class="doux">Chargement…</p></div>';
+  const joueurs = await Store.get(Jeu.RACINE + code + '/joueurs');
+  const cl = Jeu.classement(joueurs); const l = cl.find((x) => x.pid === pid);
+  if (cleEcran !== 'classement') return;
+  const med = l && l.rang <= 3 ? ['🥇', '🥈', '🥉'][l.rang - 1] : '🏁';
+  app.innerHTML = `<div class="ecran centre"><p class="gros">${med}</p><h2>${l ? l.rang + (l.rang === 1 ? 'er' : 'e') + ' sur ' + cl.length : ''}</h2>
+    <p class="resultat">${Jeu.score(moi)} / ${MEDIAS.length}</p><p class="doux">Regarde l'écran du formateur pour la suite.</p></div>`;
+}
+
+function ecranDebrief() {
+  const ordreD = etat.ordreDebrief || MEDIAS.map((m) => m.id);
+  const id = ordreD[etat.debrief || 0]; const m = Jeu.media(id); if (!m) return;
+  const r = moi.rep && moi.rep[id];
+  const cle = 'debrief-' + id + '-' + (etat.revele ? 1 : 0);
+  let verdict = '';
+  if (etat.revele) verdict = r ? (r.c === m.bonne ? '<p class="resultat vert">✓ Bonne réponse</p>' : '<p class="resultat rouge">✗ Raté</p>') : '';
+  afficher(cle, `<div class="ecran centre"><p class="doux">Débrief · média ${(etat.debrief || 0) + 1} / ${ordreD.length}</p>
+    <img class="vignette" src="${E(m.poster || m.src)}" alt="">
+    <p>Ta réponse : <b>${r ? Jeu.libelle(r.c) : 'pas de réponse'}</b></p>${verdict}</div>`);
+}
+
+demarrer();
+</script>
+</body>
+</html>

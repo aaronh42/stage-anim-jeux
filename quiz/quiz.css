@@ -1,0 +1,85 @@
+
+  :root {
+    --fond: #0f1b3d; --case: #1d3a8a; --case-hover: #2a4fb5; --texte: #fff;
+    --or: #fbbf24; --eq0: #f97316; --eq1: #22c55e; --gris: #475569;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+         background: var(--fond); color: var(--texte); min-height: 100vh; }
+  button { font: inherit; cursor: pointer; border: none; border-radius: 10px; padding: .6em 1em; font-weight: 600; }
+  html, body { height: auto; }
+  .he { direction: rtl; font-family: "Arial Hebrew", "Noto Sans Hebrew", Arial, sans-serif; }
+  .bandeau-exemple { background: #b91c1c; text-align: center; padding: .35em; font-weight: 700; letter-spacing: .03em; }
+
+  /* ---------- Scores ---------- */
+  .scores { display: flex; gap: 1.5vw; justify-content: center; padding: 1.5vh 2vw; }
+  .equipe { flex: 1; max-width: 40vw; border-radius: 16px; padding: 1vh 2vw; text-align: center;
+            border: 4px solid transparent; background: rgba(255,255,255,.06); transition: .3s; }
+  .equipe .nom { font-size: clamp(16px, 2.6vw, 40px); font-weight: 700; }
+  .equipe .pts { font-size: clamp(28px, 5.5vw, 90px); font-weight: 800; line-height: 1.05; }
+  .equipe.tour { box-shadow: 0 0 30px currentColor; }
+  .equipe .ton-tour { font-size: clamp(12px, 1.4vw, 22px); opacity: 0; font-weight: 700; }
+  .equipe.tour .ton-tour { opacity: 1; }
+
+  /* ---------- Plateau ---------- */
+  .plateau { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1vw; padding: 1vh 2vw 2vh; }
+  .theme { background: #0b1430; border-radius: 12px; display: flex; flex-direction: column; justify-content: center;
+           align-items: center; text-align: center; padding: 1vh .5vw; min-height: 11vh; font-weight: 800;
+           font-size: clamp(13px, 1.8vw, 30px); text-transform: uppercase; }
+  .theme .he { text-transform: none; font-size: .85em; color: #cbd5e1; }
+  .case { background: var(--case); border-radius: 12px; min-height: 16vh; display: flex; align-items: center;
+          justify-content: center; font-size: clamp(28px, 5vw, 80px); font-weight: 900; color: var(--or);
+          text-shadow: 2px 3px 0 #0006; position: relative; user-select: none; }
+  .admin .case { cursor: pointer; }
+  .admin .case:not(.jouee):hover { background: var(--case-hover); }
+  .case.jouee { background: #16213f; color: #fff4; text-shadow: none; cursor: default; }
+  .case.jouee .marque { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center;
+                        font-size: clamp(11px, 1.2vw, 20px); font-weight: 700; color: #fff; }
+
+  /* ---------- Question (plein écran sur le plateau) ---------- */
+  .question-vue { position: fixed; inset: 0; background: var(--fond); display: flex; flex-direction: column;
+                  align-items: center; justify-content: safe center; padding: 4vh 6vw; text-align: center; gap: 3vh; overflow-y: auto; }
+  .question-vue .entete { font-size: clamp(18px, 2.5vw, 40px); color: var(--or); font-weight: 800; text-transform: uppercase; }
+  .question-vue .equipe-joue { font-size: clamp(16px, 2vw, 32px); font-weight: 700; }
+  .question-vue .texte { font-size: clamp(24px, 4.2vw, 72px); font-weight: 700; line-height: 1.25; }
+  .question-vue .texte .he { font-size: .9em; color: #e2e8f0; margin-top: 2vh; }
+  .question-vue .reponse { font-size: clamp(18px, 2.8vw, 46px); background: #ffffff14; border-radius: 16px;
+                           padding: 2vh 3vw; border-left: 8px solid var(--or); }
+  .question-vue .reponse .he { margin-top: 1.5vh; }
+  .verdict { font-size: clamp(28px, 4.5vw, 80px); font-weight: 900; animation: pop .4s ease-out; }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .fin .gagnant { font-size: clamp(40px, 7vw, 120px); font-weight: 900; }
+
+  /* ---------- Admin ---------- */
+  .barre { display: flex; flex-wrap: wrap; gap: .5em; padding: .8em 1em; background: #0008; align-items: center; }
+  .barre h1 { font-size: 1.1em; margin: 0 1em 0 0; }
+  .barre .espace { flex: 1; }
+  .btn-bleu { background: #3b82f6; color: #fff; }
+  .btn-gris { background: #334155; color: #fff; }
+  .btn-vert { background: #16a34a; color: #fff; }
+  .btn-rouge { background: #dc2626; color: #fff; }
+  .btn-or { background: var(--or); color: #111; }
+  .admin .scores .equipe .pts { font-size: clamp(28px, 4vw, 56px); }
+  .ajuste button { padding: .2em .7em; margin: 0 .2em; background: #ffffff22; color: #fff; }
+  .panneau { margin: 1em auto; max-width: 900px; background: #ffffff10; border-radius: 16px; padding: 1.2em 1.5em; }
+  .panneau h2 { margin-top: 0; color: var(--or); }
+  .panneau .q { font-size: 1.4em; font-weight: 700; }
+  .panneau .r { background: #fbbf2422; border-left: 6px solid var(--or); padding: .6em 1em; border-radius: 8px; margin: .8em 0; }
+  .panneau .actions { display: flex; flex-wrap: wrap; gap: .6em; margin-top: 1em; }
+  .panneau .actions button { font-size: 1.1em; padding: .8em 1.2em; }
+  .aide { opacity: .75; font-size: .92em; }
+  label { display: block; margin: .4em 0; }
+  input[type=text], textarea { width: 100%; font: inherit; padding: .45em .6em; border-radius: 8px; border: 1px solid #64748b;
+                               background: #0b1430; color: #fff; }
+  textarea { min-height: 3.2em; resize: vertical; }
+  .editeur fieldset { border: 1px solid #ffffff33; border-radius: 12px; margin: 1em 0; padding: .8em 1em; }
+  .editeur legend { font-weight: 800; color: var(--or); padding: 0 .4em; }
+  .editeur .niv { display: grid; grid-template-columns: 1fr 1fr; gap: .5em 1em; margin: .8em 0; padding-top: .6em; border-top: 1px dashed #ffffff22; }
+  .editeur .niv b { grid-column: 1 / -1; }
+  .cache { display: none !important; }
+  .accueil-plateau { display: flex; align-items: center; justify-content: center; min-height: 100vh; font-size: 2em; text-align: center; padding: 1em; }
+
+  .code { font-family: ui-monospace, monospace; font-weight: 800; font-size: 1.2em; letter-spacing: .15em; color: var(--or); }
+  .bandeau-test { background:#7c2d12; color:#ffedd5; font-size:.85rem; padding:.4em .8em; text-align:center; }
+  select { font: inherit; padding: .3em .5em; border-radius: 8px; }
+  .lien-plateau { word-break: break-all; }

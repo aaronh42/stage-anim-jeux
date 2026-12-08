@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "$jeu": {
+      "$code": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}

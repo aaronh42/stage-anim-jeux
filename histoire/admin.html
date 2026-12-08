@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L'histoire – écran formateur</title>
+<link rel="stylesheet" href="../commun/style.css">
+<link rel="stylesheet" href="histoire.css">
+<style>
+ main{max-width:1200px;margin:0 auto;padding:1rem 1.2rem 4rem}
+ header{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;justify-content:space-between}
+ .code{font-size:1.1rem}.code b{font-size:1.6rem;letter-spacing:.15em;color:var(--accent)}
+ .onglets{display:flex;gap:.5rem;margin:1rem 0;flex-wrap:wrap}
+ .onglets button{background:var(--carte);color:var(--texte);border:1px solid var(--bord)}
+ .onglets button.actif{background:var(--accent);color:#1a1300}
+ .reglages{display:flex;flex-wrap:wrap;gap:1rem;align-items:end}
+ .reglages label{margin:0;min-width:200px}
+ select{font:inherit;padding:.7em;border-radius:12px;border:1px solid var(--bord);background:#0f1118;color:var(--texte);width:100%;margin-top:.4rem}
+ .actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+ .qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1rem}
+ .qr{background:var(--carte);border:1px solid var(--bord);border-radius:16px;padding:1rem;text-align:center}
+ .qr svg{background:#fff;border-radius:8px;max-width:100%}
+ .qr .lien{font-size:.75rem;word-break:break-all}
+ table{width:100%;border-collapse:collapse;margin:.6rem 0}
+ th,td{padding:.55rem .6rem;border-bottom:1px solid var(--bord);text-align:left;vertical-align:top}
+ th{color:var(--doux);font-weight:600;font-size:.85rem}
+ .prog{height:8px;background:var(--bord);border-radius:99px;overflow:hidden;min-width:90px}
+ .prog div{height:100%;background:var(--accent)}
+ .etapes .carte h3{margin-top:0}
+ .mieux{font-size:.85rem;color:var(--vert);margin-top:.3em}
+ .sit h3{margin:.1em 0}.sit .meta{color:var(--doux);font-size:.85rem}
+ .sit li{margin:.5em 0}
+ .resume li{margin:.35em 0}
+ .podium td:first-child{font-size:1.3rem}
+</style>
+</head>
+<body>
+<div id="bandeau"></div>
+<main>
+  <header>
+    <div><h1 style="margin:0">🎬 L'histoire à choix</h1><span class="doux" id="titre-sc"></span></div>
+    <div class="code">Partie <b id="code"></b></div>
+  </header>
+  <div class="onglets">
+    <button data-o="partie" class="actif">1. Partie en direct</button>
+    <button data-o="debrief">2. Débrief</button>
+    <button data-o="scenario">Lire le scénario</button>
+  </div>
+  <section id="o-partie"></section>
+  <section id="o-debrief" hidden></section>
+  <section id="o-scenario" hidden></section>
+</main>
+
+<script src="../commun/lib/firebase-app-compat.js"></script>
+<script src="../commun/lib/firebase-database-compat.js"></script>
+<script src="../commun/lib/qrcode.js"></script>
+<script src="../commun/config.js"></script>
+<script src="../commun/store.js"></script>
+<script src="scenario.js"></script>
+<script src="moteur.js"></script>
+<script>
+const H = Histoire, SC = H.SC, E = Util.echapper;
+if (!Store.enLigne) document.getElementById('bandeau').innerHTML = '<div class="bandeau-test">Mode test local : ouvre les équipes dans d\'autres onglets de ce navigateur. Pour jouer sur les téléphones, il faudra brancher Firebase (voir GUIDE).</div>';
+
+const params = new URLSearchParams(location.search);
+let code = (params.get('partie') || localStorage.getItem('histoire-admin-code') || '').toUpperCase();
+if (!code) code = Util.codePartie();
+localStorage.setItem('histoire-admin-code', code);
+history.replaceState(null, '', `?partie=${code}`);
+document.getElementById('code').textContent = code;
+document.getElementById('titre-sc').textContent = 'Scénario : ' + SC.titre.fr;
+const base = H.chemin(code);
+
+let config = null, brutes = {}, onglet = 'partie';
+
+Store.get(`${base}/config`).then((c) => {
+  if (!c) Store.set(`${base}/config`, { version: 'france', minuteur: 'scenario', etat: 'attente', round: Util.id(), reveler: false, nbEquipes: 4, cree: Date.now() });
+});
+let cj = '', ej = '';
+Store.on(`${base}/config`, (c) => { const j = JSON.stringify(c); if (j === cj) return; cj = j; config = c; rendu(); });
+Store.on(`${base}/equipes`, (e) => {
+  const j = JSON.stringify(e); if (j === ej) return; ej = j;
+  brutes = e || {};
+  rendu();
+});
+document.querySelectorAll('.onglets button').forEach((b) => b.onclick = () => {
+  onglet = b.dataset.o;
+  document.querySelectorAll('.onglets button').forEach((x) => x.classList.toggle('actif', x === b));
+  ['partie', 'debrief', 'scenario'].forEach((o) => document.getElementById('o-' + o).hidden = o !== onglet);
+  rendu();
+});
+const maj = (champs) => Store.update(`${base}/config`, champs);
+const V = () => (config && config.version) || 'france';
+const fr = (o) => H.txt(o, V(), 'fr');
+const lienEquipe = (n) => new URL(`index.html?partie=${code}&equipe=${n}`, location.href).href;
+// équipes de la partie en cours seulement (une « nouvelle partie » change le round)
+const equipesDuRound = () => { const r = {}; Object.entries(brutes).forEach(([k, v]) => { if (v && config && v.round === config.round) r[k] = v; }); return r; };
+const liste = () => Object.entries(equipesDuRound()).map(([n, e]) => Object.assign({ n: +n }, e)).sort((a, b) => a.n - b.n);
+function signe(s) { return `<span class="score ${H.couleurScore(s)}">${s > 0 ? '+' : ''}${s}</span>`; }
+
+function rendu() {
+  if (!config) return;
+  if (onglet === 'partie') rPartie();
+  if (onglet === 'debrief') rDebrief();
+  if (onglet === 'scenario') rScenario();
+}
+
+// ------------------------------------------------------------------ PARTIE
+function rPartie() {
+  const el = document.getElementById('o-partie');
+  const opt = (val, txt, cur) => `<option value="${val}" ${val === cur ? 'selected' : ''}>${txt}</option>`;
+  const etatTxt = { attente: '⏸️ Inscriptions ouvertes', en_cours: '▶️ En cours', fini: '⏹️ Terminée' }[config.etat];
+  const nb = config.nbEquipes || 4;
+  let html = `<div class="carte"><div class="reglages">
+      <label>Version<select id="version">${opt('france', '🇫🇷 France (français)', config.version)}${opt('israel', '🇮🇱 Israël (hébreu + français)', config.version)}</select></label>
+      <label>Chrono par choix<select id="minuteur">${Object.entries(H.MINUTEURS).map(([k, m]) => opt(k, m.nom, config.minuteur)).join('')}</select></label>
+      <label>Nombre d'équipes<select id="nb">${[2, 3, 4, 5, 6].map((n) => opt(String(n), n, String(nb))).join('')}</select></label>
+      <div><div class="doux">État</div><b>${etatTxt}</b></div>
+    </div>
+    <div class="actions">
+      ${config.etat === 'attente' ? `<button id="lancer">▶️ Lancer l'histoire</button>` : ''}
+      ${config.etat === 'en_cours' ? `<button id="stop" class="sec">⏹️ Arrêter la partie</button>` : ''}
+      <button id="reveler" class="sec">${config.reveler ? '🙈 Cacher les notes aux équipes' : '👀 Montrer les notes aux équipes'}</button>
+      <button id="nouvelle" class="sec">🔄 Nouvelle partie (mêmes QR codes)</button>
+    </div></div>`;
+
+  html += `<h2>Équipes</h2><table><tr><th>#</th><th>Équipe</th><th>Avancée</th><th>Situation en cours</th><th>Note actuelle</th><th>Hors temps</th></tr>`;
+  for (let n = 1; n <= nb; n++) {
+    const e = equipesDuRound()[n];
+    if (!e) { html += `<tr><td>${n}</td><td class="doux" colspan="5">pas encore connectée</td></tr>`; continue; }
+    const d = e.decisions || [];
+    html += `<tr><td>${n}</td><td><b>${E(e.nom)}</b></td>
+      <td>${d.length} / ${H.NB_CHOIX}<div class="prog"><div style="width:${100 * d.length / H.NB_CHOIX}%"></div></div></td>
+      <td>${e.fini ? '✅ Terminé' : e.courant ? E(fr(SC.situations[e.courant].titre)) : '<span class="doux">lit le contexte…</span>'}</td>
+      <td>${d.length ? H.note20(d) + ' / 20' : '–'}</td><td>${d.filter((x) => x.c < 0).length}</td></tr>`;
+  }
+  html += `</table>`;
+
+  html += `<h2>QR codes à scanner (un téléphone par équipe)</h2><div class="qrs">`;
+  for (let n = 1; n <= nb; n++) {
+    let qr = ''; try { qr = Util.qrSvg(lienEquipe(n), 180); } catch (e) { qr = '<p class="doux">(QR indisponible)</p>'; }
+    html += `<div class="qr"><h3>Équipe ${n}</h3>${qr}<p class="lien"><a href="${E(lienEquipe(n))}" target="_blank">ouvrir</a></p></div>`;
+  }
+  html += `</div><p class="doux">Sans QR : aller sur la page du jeu, code <b>${code}</b> et le numéro d'équipe.</p>`;
+  el.innerHTML = html;
+
+  el.querySelector('#version').onchange = (e) => maj({ version: e.target.value });
+  el.querySelector('#minuteur').onchange = (e) => maj({ minuteur: e.target.value });
+  el.querySelector('#nb').onchange = (e) => maj({ nbEquipes: +e.target.value });
+  const b = (id, f) => { const x = el.querySelector('#' + id); if (x) x.onclick = f; };
+  b('lancer', () => maj({ etat: 'en_cours', lance: Date.now() }));
+  b('stop', () => { if (confirm('Arrêter la partie pour toutes les équipes ?')) maj({ etat: 'fini' }); });
+  b('reveler', () => maj({ reveler: !config.reveler }));
+  b('nouvelle', () => {
+    if (!confirm('Effacer les résultats et recommencer une partie ?')) return;
+    Store.remove(`${base}/equipes`);
+    maj({ etat: 'attente', round: Util.id(), reveler: false });
+  });
+}
+
+// ------------------------------------------------------------------ DÉBRIEF
+function meilleurChoix(n) { return n.choix.reduce((m, c) => (c.s > m.s ? c : m), n.choix[0]); }
+
+function rDebrief() {
+  const el = document.getElementById('o-debrief');
+  const eq = liste();
+  if (!eq.length) { el.innerHTML = '<p class="doux">Aucune équipe pour l\'instant.</p>'; return; }
+  const cl = eq.slice().sort((a, b) => (H.note20(b.decisions) ?? -1) - (H.note20(a.decisions) ?? -1) || H.tempsTotal(a.decisions) - H.tempsTotal(b.decisions));
+  const med = ['🥇', '🥈', '🥉'];
+  let html = `<h2>Classement</h2><table class="podium"><tr><th></th><th>Équipe</th><th>Note</th><th>Points</th><th>Choix faits</th><th>Hors temps</th><th>Temps de réflexion</th></tr>`;
+  cl.forEach((e, i) => {
+    const d = e.decisions || [];
+    html += `<tr><td>${med[i] || i + 1}</td><td><b>${E(e.nom)}</b></td><td><b>${H.note20(d) ?? '–'}</b> / 20</td><td>${H.total(d)}</td>
+      <td>${d.length} / ${H.NB_CHOIX}${e.fini ? '' : ' ⏳'}</td><td>${d.filter((x) => x.c < 0).length}</td><td>${Util.duree(H.tempsTotal(d))}</td></tr>`;
+  });
+  html += `</table><p class="doux petit">Note : moyenne des points par choix (de −3 à +3) ramenée sur 20. À égalité, l'équipe la plus rapide passe devant. Pas de décision à temps = −2.</p>`;
+
+  // Résumé automatique
+  const pieges = {}, graves = [], horsTemps = [];
+  eq.forEach((e) => (e.decisions || []).forEach((x) => {
+    const n = SC.situations[x.sit];
+    if (x.c < 0) { horsTemps.push(`${e.nom} (${fr(n.titre)})`); return; }
+    const c = n.choix[x.c];
+    if (/^(Double )?[Pp]iège/.test(c.pourquoi.fr) && c.s <= 1) { const k = fr(n.titre) + ' — ' + fr(c.t); (pieges[k] = pieges[k] || []).push(e.nom); }
+    if (c.s <= -3) graves.push(`<b>${E(e.nom)}</b> : ${E(fr(c.t))} <span class="doux">(${E(fr(n.titre))})</span>`);
+  }));
+  html += `<h2>Résumé pour le débrief</h2><div class="carte resume"><ul>
+    <li>🏆 Meilleure réaction : <b>${E(cl[0].nom)}</b> (${H.note20(cl[0].decisions)} / 20).</li>
+    ${Object.keys(pieges).length ? `<li>🪤 Pièges dans lesquels des équipes sont tombées :<ul>${Object.entries(pieges).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => `<li>${E(k)} → ${v.map(E).join(', ')}</li>`).join('')}</ul></li>` : '<li>🪤 Aucune équipe n\'est tombée dans un piège.</li>'}
+    ${graves.length ? `<li>🚨 Erreurs graves (−3) :<ul>${graves.map((g) => `<li>${g}</li>`).join('')}</ul></li>` : '<li>🚨 Aucune erreur grave.</li>'}
+    <li>⏰ Décisions non prises à temps : ${horsTemps.length ? horsTemps.map(E).join(', ') : 'aucune'}.</li>
+  </ul></div>`;
+
+  // Choix par choix
+  html += `<h2>Choix par choix</h2><p class="doux">Chaque équipe a vécu sa propre histoire : à une même étape, les situations peuvent être différentes.</p><div class="etapes">`;
+  for (let k = 0; k < H.NB_CHOIX; k++) {
+    const lignes = eq.filter((e) => (e.decisions || [])[k]);
+    if (!lignes.length) continue;
+    html += `<div class="carte"><h3>Choix ${k + 1}</h3><table><tr><th>Équipe</th><th>Situation</th><th>Leur choix</th><th></th><th>Pourquoi</th></tr>`;
+    lignes.forEach((e) => {
+      const x = e.decisions[k], n = SC.situations[x.sit], c = x.c >= 0 ? n.choix[x.c] : null, best = meilleurChoix(n);
+      html += `<tr><td><b>${E(e.nom)}</b><div class="doux petit">${Util.duree(x.ms)}</div></td><td>${E(fr(n.titre))}</td>
+        <td>${c ? E(fr(c.t)) : '<i>⏰ Pas de décision à temps</i>'}</td><td>${signe(x.s)}</td>
+        <td class="pourquoi">${c ? E(fr(c.pourquoi)) : ''}${c !== best ? `<div class="mieux">✔ Mieux : ${E(fr(best.t))}</div>` : ''}</td></tr>`;
+    });
+    html += `</table></div>`;
+  }
+  el.innerHTML = html + '</div>';
+}
+
+// ------------------------------------------------------------------ SCÉNARIO (relecture)
+function rScenario() {
+  const el = document.getElementById('o-scenario');
+  const S = SC.situations, nom = (id) => id === 'fin' ? 'Fin' : fr(S[id].titre);
+  let html = `<div class="carte">${H.bi(SC.titre, V(), 'h2')}${H.bi(SC.contexte, V(), 'p')}</div>
+    <p class="doux">Lecture complète pour validation (version ${V() === 'israel' ? 'Israël, hébreu + français' : 'France'} : change-la dans l'onglet Partie). Les choix sont mélangés sur les téléphones. Chaque partie compte exactement ${H.NB_CHOIX} choix.</p>`;
+  Object.entries(S).forEach(([id, n]) => {
+    if (n.clone) return;
+    html += `<div class="carte sit">${H.bi(n.titre, V(), 'h3')}<div class="meta">⏱️ ${n.temps} s${n.variantes ? ' · remplacée par ' + n.variantes.map((v) => `« ${nom(v.aller)} » si l'équipe a le drapeau ${v.si}`).join(', ') : ''}</div>
+      ${H.bi(n.texte, V(), 'p')}<ol>`;
+    n.choix.forEach((c) => {
+      html += `<li>${signe(c.s)} ${H.bi(c.t, V(), 'div')} <span class="doux petit">→ ${E(nom(c.suite))}${c.drapeau ? ` · drapeau ${c.drapeau}` : ''}</span>
+        <div class="pourquoi">${H.bi(c.pourquoi, V(), 'div')}</div>${c.puis ? `<div class="puis">${H.bi(c.puis, V(), 'div')}</div>` : ''}</li>`;
+    });
+    html += `</ol><div class="doux petit">Pas de décision à temps : −2 → ${E(nom(n.surTemps.suite))}</div></div>`;
+  });
+  el.innerHTML = html;
+}
+</script>
+</body>
+</html>

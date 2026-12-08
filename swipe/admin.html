@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formateur · Bien ou pas bien ?</title>
+<link rel="stylesheet" href="../commun/style.css">
+<style>
+  body{font-size:18px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.8rem 1.2rem;border-bottom:1px solid var(--bord);background:#10121a}
+  header h1{font-size:1.3rem;margin:0 1rem 0 0}
+  header .code{font-size:1.3rem;font-weight:800;letter-spacing:.15em;color:var(--accent)}
+  header .esp{flex:1}
+  header button{padding:.6em 1em}
+  .etape.actif{outline:3px solid var(--texte)}
+  main{padding:1.2rem;max-width:1400px;margin:0 auto}
+  .accueil{display:grid;place-items:center;min-height:70vh;text-align:center}
+  .attente{display:grid;grid-template-columns:auto 1fr;gap:2.5rem;align-items:start}
+  .qr{background:#fff;padding:14px;border-radius:18px;line-height:0}
+  .lien{font-size:1.2rem;word-break:break-all}
+  .noms{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+  .nom{background:var(--carte);border:1px solid var(--bord);padding:.4em .9em;border-radius:999px;font-weight:600;animation:pop .3s}
+  @keyframes pop{from{transform:scale(.6);opacity:0}}
+  table{border-collapse:collapse;width:100%}
+  td,th{padding:.5em .7em;border-bottom:1px solid var(--bord);text-align:left}
+  .prog{height:12px;background:var(--carte);border-radius:6px;overflow:hidden;min-width:180px}
+  .prog>div{height:100%;background:var(--accent)}
+  .prog.fini>div{background:var(--vert)}
+  .coin{position:fixed;right:1rem;bottom:1rem;background:var(--carte);border:1px solid var(--bord);border-radius:16px;padding:.8rem;text-align:center;font-size:.9rem}
+  .podium{display:flex;justify-content:center;align-items:flex-end;gap:1.2rem;margin:1rem 0 2rem}
+  .marche{background:var(--carte);border:1px solid var(--bord);border-radius:16px 16px 0 0;width:220px;text-align:center;padding:1rem}
+  .marche .med{font-size:3rem}.marche .n{font-size:1.5rem;font-weight:800;word-break:break-word}
+  .deb{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr);gap:2rem;align-items:start}
+  .deb .media{background:#000;border-radius:18px;overflow:hidden;height:calc(100vh - 150px);display:flex;align-items:center;justify-content:center}
+  .deb .media img,.deb .media video{max-width:100%;max-height:100%;object-fit:contain}
+  .stat{font-size:4rem;font-weight:900;margin:.2rem 0}
+  .rep{display:flex;height:42px;border-radius:10px;overflow:hidden;font-weight:700;margin:.6rem 0}
+  .rep div{display:flex;align-items:center;justify-content:center;color:#fff;min-width:0;white-space:nowrap;overflow:hidden}
+  .verdict{font-size:2rem;font-weight:900;padding:.6rem 1rem;border-radius:14px;margin:1rem 0}
+  .nav{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+  .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem}
+  .vig{background:var(--carte);border:1px solid var(--bord);border-radius:14px;overflow:hidden;cursor:pointer;text-align:center;padding-bottom:.4rem}
+  .vig img{width:100%;height:150px;object-fit:cover;display:block;background:#000}
+  .vig b{font-size:1.4rem}
+  .petit{font-size:.85rem}
+  @media (max-width:900px){.attente,.deb{grid-template-columns:1fr}.deb .media{height:55vh}}
+</style>
+</head>
+<body>
+<div id="bandeau"></div>
+<header id="barre"></header>
+<main id="main"></main>
+
+<script src="../commun/lib/firebase-app-compat.js"></script>
+<script src="../commun/lib/firebase-database-compat.js"></script>
+<script src="../commun/lib/qrcode.js"></script>
+<script src="../commun/config.js"></script>
+<script src="../commun/store.js"></script>
+<script src="medias.js"></script>
+<script src="jeu.js"></script>
+<script>
+const E = Util.echapper;
+const main = document.getElementById('main'), barre = document.getElementById('barre');
+if (!Store.enLigne) document.getElementById('bandeau').innerHTML = '<div class="bandeau-test">Mode test local : Firebase n\'est pas encore configuré (voir GUIDE). Ouvre la page joueur dans un autre onglet de ce navigateur pour essayer.</div>';
+
+let code = localStorage.getItem('swipe-admin-code');
+let etat = null, joueurs = {}, stops = [], vue = 'media', montrerNoms = false, montrerScores = false, cleMedia = '';
+const chemin = (s = '') => Jeu.RACINE + code + s;
+const lienJoueur = () => new URL('./?p=' + code, location.href).href;
+
+function suivre() {
+  stops.forEach((f) => f()); stops = [];
+  if (!code) { etat = null; return rendre(); }
+  stops.push(Store.on(chemin('/etat'), (v) => { etat = v; rendre(); }));
+  stops.push(Store.on(chemin('/joueurs'), (v) => { joueurs = v || {}; rendre(); }));
+}
+
+async function nouvellePartie() {
+  if (etat && Object.keys(joueurs).length && !confirm('Créer une nouvelle partie ? La partie en cours restera enregistrée mais ne sera plus affichée.')) return;
+  code = Util.codePartie();
+  await Store.set(chemin(), { etat: { statut: 'attente', cree: Date.now() } });
+  localStorage.setItem('swipe-admin-code', code); cleMedia = ''; suivre();
+}
+function statut(s, extra = {}) { return Store.update(chemin('/etat'), Object.assign({ statut: s }, extra)); }
+function allerDebrief() {
+  statut('debrief', { debrief: 0, revele: false, ordreDebrief: MEDIAS.map((m) => m.id) }); vue = 'media';
+}
+
+function rendreBarre() {
+  const s = etat && etat.statut;
+  const bt = (id, txt, act) => `<button class="sec etape ${act ? 'actif' : ''}" data-a="${id}">${txt}</button>`;
+  barre.innerHTML = `<h1>👍👎 Bien ou pas bien ?</h1>
+    ${code && etat ? `<span>Partie <span class="code">${E(code)}</span></span>
+    <span class="doux">${Object.keys(joueurs).length} joueur(s)</span><span class="esp"></span>
+    ${bt('attente', '1. Inscriptions', s === 'attente')}
+    ${bt('jeu', '2. Jeu', s === 'jeu')}
+    ${bt('classement', '3. Classement', s === 'classement')}
+    ${bt('debrief', '4. Débrief', s === 'debrief')}` : '<span class="esp"></span>'}
+    <button data-a="nouvelle">Nouvelle partie</button>`;
+  barre.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === 'nouvelle') return nouvellePartie();
+    if (a === 'debrief') return etat.statut === 'debrief' ? null : allerDebrief();
+    statut(a);
+  });
+}
+
+function rendre() {
+  rendreBarre();
+  if (!code || !etat) {
+    cleMedia = '';
+    main.innerHTML = `<div class="accueil"><div><p style="font-size:4rem;margin:0">👍👎</p><h2>Bien ou pas bien ?</h2>
+      <p class="doux">${MEDIAS.length} photos et vidéos chargées.</p><button id="go" style="font-size:1.3rem">Créer une partie</button></div></div>`;
+    document.getElementById('go').onclick = nouvellePartie; return;
+  }
+  const s = etat.statut;
+  if (s !== 'debrief') cleMedia = '';
+  if (s === 'attente') return vueAttente();
+  if (s === 'jeu') return vueJeu();
+  if (s === 'classement') return vueClassement();
+  if (s === 'debrief') return vueDebrief();
+}
+
+function vueAttente() {
+  const noms = Object.values(joueurs).sort((a, b) => a.rejoint - b.rejoint);
+  main.innerHTML = `<div class="attente">
+    <div class="qr">${Util.qrSvg(lienJoueur(), 'min(440px,70vh)')}</div>
+    <div><h2 style="font-size:2.2rem">Scanne le QR code pour jouer</h2>
+      <p class="lien doux">ou va sur <b>${E(lienJoueur().replace(/^https?:\/\//, ''))}</b></p>
+      <p>Code de la partie : <span class="code" style="font-size:2rem;font-weight:900;letter-spacing:.2em;color:var(--accent)">${E(code)}</span></p>
+      <h3>${noms.length} inscrit(s)</h3>
+      <div class="noms">${noms.map((j) => `<span class="nom">${E(j.nom)}</span>`).join('') || '<span class="doux">En attente des premiers joueurs…</span>'}</div>
+      <p style="margin-top:2rem"><button id="lancer" style="font-size:1.3rem" ${noms.length ? '' : 'disabled'}>▶ Lancer la partie</button></p>
+    </div></div>`;
+  document.getElementById('lancer').onclick = () => statut('jeu');
+}
+
+function vueJeu() {
+  const cl = Jeu.classement(joueurs).sort((a, b) => montrerScores ? 0 : a.nom.localeCompare(b.nom));
+  const finis = cl.filter((l) => l.fini).length;
+  main.innerHTML = `<h2>Partie en cours · ${finis} / ${cl.length} ont terminé</h2>
+    <p><label><input type="checkbox" id="ms" style="width:auto" ${montrerScores ? 'checked' : ''}> Afficher les scores (sinon seulement la progression)</label></p>
+    <table><tr><th>Joueur</th><th>Progression</th><th></th>${montrerScores ? '<th>Score</th>' : ''}</tr>
+    ${cl.map((l) => `<tr><td><b>${E(l.nom)}</b></td><td><div class="prog ${l.fini ? 'fini' : ''}"><div style="width:${100 * l.n / MEDIAS.length}%"></div></div></td>
+      <td class="doux">${l.fini ? '✅ ' + Util.duree(l.temps) : l.n + ' / ' + MEDIAS.length}</td>${montrerScores ? `<td><b>${l.score}</b> / ${MEDIAS.length}</td>` : ''}</tr>`).join('')}
+    </table>
+    <p style="margin-top:1.5rem"><button id="cl" style="font-size:1.2rem">🏆 Afficher le classement</button>
+    <span class="doux petit"> (les joueurs qui n'ont pas fini seront classés avec leurs réponses actuelles)</span></p>
+    <div class="coin">${Util.qrSvg(lienJoueur(), 120)}<br>Retardataires : code <b>${E(code)}</b></div>`;
+  document.getElementById('ms').onchange = (e) => { montrerScores = e.target.checked; vueJeu(); };
+  document.getElementById('cl').onclick = () => statut('classement');
+}
+
+function vueClassement() {
+  const cl = Jeu.classement(joueurs);
+  const marche = (l, med, h) => l ? `<div class="marche" style="height:${h}px"><div class="med">${med}</div><div class="n">${E(l.nom)}</div><div>${l.score} / ${MEDIAS.length}</div><div class="doux petit">${l.fini ? Util.duree(l.temps) : 'pas fini'}</div></div>` : '';
+  main.innerHTML = `<h2 class="centre" style="font-size:2.2rem">🏆 Classement</h2>
+    <div class="podium">${marche(cl[1], '🥈', 230)}${marche(cl[0], '🥇', 280)}${marche(cl[2], '🥉', 200)}</div>
+    <table style="max-width:800px;margin:0 auto"><tr><th>#</th><th>Joueur</th><th>Score</th><th>Temps</th></tr>
+    ${cl.map((l) => `<tr><td>${l.rang}</td><td><b>${E(l.nom)}</b></td><td>${l.score} / ${MEDIAS.length}</td><td class="doux">${l.fini ? Util.duree(l.temps) : 'pas fini (' + l.n + ')'}</td></tr>`).join('')}</table>
+    <p class="centre" style="margin-top:2rem"><button id="d" style="font-size:1.2rem">🔎 Passer au débrief</button></p>`;
+  document.getElementById('d').onclick = allerDebrief;
+}
+
+function ordreDeb() { return (etat.ordreDebrief || MEDIAS.map((m) => m.id)).filter((id) => Jeu.media(id)); }
+
+function trierParErreurs() {
+  const o = MEDIAS.map((m) => m.id).sort((a, b) => (Jeu.stats(a, joueurs).pct ?? 101) - (Jeu.stats(b, joueurs).pct ?? 101));
+  Store.update(chemin('/etat'), { ordreDebrief: o, debrief: 0, revele: false }); vue = 'media';
+}
+
+function vueDebrief() {
+  const o = ordreDeb(); const i = Math.min(etat.debrief || 0, o.length - 1);
+  if (vue === 'grille') {
+    cleMedia = '';
+    main.innerHTML = `<h2>Vue d'ensemble · % de bonnes réponses</h2>
+      <p class="nav"><button class="sec" id="retour">← Revenir au média</button><button class="sec" id="tri">Trier : les plus ratés d'abord</button><button class="sec" id="tri0">Ordre d'origine</button></p>
+      <div class="grille">${o.map((id, k) => { const m = Jeu.media(id), st = Jeu.stats(id, joueurs);
+        const coul = st.pct == null ? 'var(--doux)' : st.pct >= 75 ? 'var(--vert)' : st.pct >= 50 ? 'var(--accent)' : 'var(--rouge)';
+        return `<div class="vig" data-k="${k}"><img src="${E(m.poster || m.src)}" loading="lazy" alt=""><div>${m.type === 'video' ? '🎬 ' : ''}n°${k + 1} · <b style="color:${coul}">${st.pct ?? '–'}%</b></div><div class="petit">${m.bonne === 'droite' ? '👍 bien' : '👎 pas bien'}</div></div>`; }).join('')}</div>`;
+    document.getElementById('retour').onclick = () => { vue = 'media'; vueDebrief(); };
+    document.getElementById('tri').onclick = trierParErreurs;
+    document.getElementById('tri0').onclick = () => { Store.update(chemin('/etat'), { ordreDebrief: MEDIAS.map((m) => m.id), debrief: 0, revele: false }); vue = 'media'; };
+    main.querySelectorAll('.vig').forEach((v) => v.onclick = () => { vue = 'media'; Store.update(chemin('/etat'), { debrief: +v.dataset.k, revele: false }); });
+    return;
+  }
+  const m = Jeu.media(o[i]); const st = Jeu.stats(m.id, joueurs);
+  // on ne recrée pas la vidéo à chaque mise à jour (sinon elle repart de zéro)
+  if (cleMedia !== m.id) {
+    cleMedia = m.id;
+    main.innerHTML = `<div class="deb"><div class="media" id="media">${m.type === 'video'
+      ? `<video src="${E(m.src)}" poster="${E(m.poster || '')}" controls playsinline preload="auto"></video>`
+      : `<img src="${E(m.src)}" alt="">`}</div><div id="panneau"></div></div>`;
+  }
+  const nb = st.bien.length, np = st.pasBien.length, tot = nb + np || 1;
+  const bonne = m.bonne === 'droite';
+  document.getElementById('panneau').innerHTML = `
+    <p class="doux">Média ${i + 1} / ${o.length}${m.type === 'video' ? ' · vidéo' : ''}</p>
+    <div class="rep"><div style="width:${100 * np / tot}%;background:var(--rouge)">${np ? '👎 ' + np : ''}</div><div style="width:${100 * nb / tot}%;background:var(--vert)">${nb ? '👍 ' + nb : ''}</div></div>
+    <p class="doux">${np} ont dit « pas bien », ${nb} ont dit « bien »</p>
+    ${etat.revele ? `<div class="verdict" style="background:${bonne ? 'var(--vert)' : 'var(--rouge)'}">${bonne ? '👍 Bonne pratique' : '👎 Mauvaise pratique'}</div>
+      <p class="stat">${st.pct ?? '–'}%</p><p class="doux" style="margin-top:0">de bonnes réponses (${st.justes} / ${st.total})</p>
+      ${m.commentaire ? `<p style="font-size:1.2rem">💬 ${E(m.commentaire)}</p>` : ''}
+      <p><label><input type="checkbox" id="noms" style="width:auto" ${montrerNoms ? 'checked' : ''}> Voir qui s'est trompé</label></p>
+      ${montrerNoms ? `<p>${(bonne ? st.pasBien : st.bien).map(E).join(', ') || 'Personne 🎉'}</p>` : ''}`
+      : `<p><button id="rev" style="font-size:1.3rem">Révéler la réponse</button></p>`}
+    <div class="nav"><button class="sec" id="prec" ${i === 0 ? 'disabled' : ''}>← Précédent</button>
+      <button class="sec" id="suiv" ${i >= o.length - 1 ? 'disabled' : ''}>Suivant →</button>
+      <button class="sec" id="grille">Vue d'ensemble</button></div>
+    <p class="doux petit">Raccourcis clavier : ← → pour naviguer, Espace pour révéler. Fichier d'origine : ${E(m.fichier_origine || '')}</p>`;
+  const rev = document.getElementById('rev'); if (rev) rev.onclick = () => Store.update(chemin('/etat'), { revele: true });
+  const n = document.getElementById('noms'); if (n) n.onchange = (e) => { montrerNoms = e.target.checked; vueDebrief(); };
+  document.getElementById('prec').onclick = () => aller(i - 1);
+  document.getElementById('suiv').onclick = () => aller(i + 1);
+  document.getElementById('grille').onclick = () => { vue = 'grille'; vueDebrief(); };
+}
+function aller(k) { const o = ordreDeb(); if (k < 0 || k >= o.length) return; Store.update(chemin('/etat'), { debrief: k, revele: false }); }
+
+document.addEventListener('keydown', (e) => {
+  if (!etat || etat.statut !== 'debrief' || vue !== 'media' || e.target.tagName === 'INPUT') return;
+  const i = etat.debrief || 0;
+  if (e.key === 'ArrowRight') aller(i + 1);
+  if (e.key === 'ArrowLeft') aller(i - 1);
+  if (e.key === ' ') { e.preventDefault(); Store.update(chemin('/etat'), { revele: !etat.revele }); }
+});
+
+suivre();
+</script>
+</body>
+</html>
