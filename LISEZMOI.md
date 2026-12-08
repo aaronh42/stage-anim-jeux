@@ -9,3 +9,4 @@ https://funny-tanuki-623dec.netlify.app
 - `GUIDE.md` : guide de mise en place
 
 Ce dépôt est publié automatiquement : chaque envoi sur `main` met le site à jour.
+Dépôt public : le contenu est de toute façon visible sur le site en ligne.
