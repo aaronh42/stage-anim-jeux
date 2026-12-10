@@ -105,11 +105,11 @@ function vueVagues() {
         <span class="doux petit">${v.questions.length} question(s)</span><br>
         ${i < o ? `<span class="vert">Ouverte · ${finis} / ${l.length} ont fini</span>`
           : i === o ? `<button data-o="${i + 1}" style="margin-top:.5rem">▶ Ouvrir</button>` : '<span class="doux petit">Pas encore ouverte</span>'}</div>`; }).join('')}</div>
-    <p><label><input type="checkbox" id="sc" style="width:auto" ${scores ? 'checked' : ''}> Afficher les points (intrus trouvés)</label></p>
+    <p><label><input type="checkbox" id="sc" style="width:auto" ${scores ? 'checked' : ''}> Afficher les points (1 pt la bonne réponse, +1 le bon critère)</label></p>
     <table><tr><th>Joueur</th>${CRI.vagues.slice(0, Math.max(o, 1)).map((v) => `<th>${v.emoji} Vague ${v.id.slice(1)}</th>`).join('')}${scores ? '<th>Points</th>' : ''}</tr>
     ${l.map((j) => `<tr><td><b>${E(j.nom)}</b></td>${CRI.vagues.slice(0, Math.max(o, 1)).map((v) => { const n = Cri.nbFaits(j, v), t = v.questions.length;
       return `<td><div class="prog ${n === t ? 'fini' : ''}"><div style="width:${100 * n / t}%"></div></div><span class="doux petit">${n} / ${t}</span></td>`; }).join('')}
-      ${scores ? `<td><b>${Cri.score(j)}</b> / ${CRI.liste.filter((y) => y.v.type === 'intrus').length}</td>` : ''}</tr>`).join('')}</table>
+      ${scores ? `<td><b>${Cri.score(j)}</b> / ${Cri.scoreMax()}</td>` : ''}</tr>`).join('')}</table>
     <p style="margin-top:1.5rem"><button id="bil" style="font-size:1.2rem">🔎 Passer au bilan</button>
       <span class="doux petit">Pendant le bilan, les téléphones affichent « Regarde l'écran du formateur ».</span></p>
     <div class="coin">${Util.qrSvg(lienJoueur(), 120)}<br>Retardataires : code <b>${E(code)}</b></div>`;
@@ -123,14 +123,19 @@ function vueVagues() {
 
 /* ------------------------------------------------------------ BILAN */
 function stats(q) {
-  const c = q.options ? q.options.map(() => []) : null, reps = [];
+  const c = q.options ? q.options.map(() => []) : null, reps = [], crit = {};
   Object.entries(joueurs).forEach(([pid, j]) => {
     const r = j.rep && j.rep[q.id];
     if (!Cri.repondu(r)) return;
-    if (c) { if (c[r]) c[r].push(j.nom); } else reps.push({ pid, nom: j.nom, r });
+    if (c) {
+      const ch = Cri.choixDe(r); if (!ch || !c[ch.i]) return;
+      c[ch.i].push(j.nom);
+      if (ch.i === q.cible && ch.c) (crit[ch.c] = crit[ch.c] || []).push(j.nom);
+    } else reps.push({ pid, nom: j.nom, r });
   });
   const tot = c ? c.reduce((s, x) => s + x.length, 0) : reps.length;
-  return { c, reps: reps.sort((a, b) => a.nom.localeCompare(b.nom)), tot, pct: c && tot ? Math.round(100 * c[q.intrus].length / tot) : null };
+  const bonCrit = c && !q.bon ? (q.criteres || []).reduce((s, k) => s + (crit[k] || []).length, 0) : null;
+  return { c, crit, bonCrit, reps: reps.sort((a, b) => a.nom.localeCompare(b.nom)), tot, pct: c && tot ? Math.round(100 * c[q.cible].length / tot) : null };
 }
 function aller(k) { if (k < 0 || k >= CRI.liste.length) return; maj({ q: k, revele: false, zoom: null }); }
 
@@ -148,22 +153,26 @@ function vueBilan() {
     if (y.iv !== courante) { courante = y.iv; plan += `<h4>${y.v.emoji} Vague ${y.iv + 1}${y.iv >= (etat.ouvertes || 0) ? ' (fermée)' : ''}</h4>`; }
     const s = stats(y.q);
     const info = y.v.type === 'intrus' ? (s.pct == null ? '–' : s.pct + ' %') : s.tot + ' rép.';
-    plan += `<button class="${i === k ? 'ici' : ''}" data-k="${i}"><span>Question ${y.iq + 1}</span><span>${info}</span></button>`;
+    plan += `<button class="${i === k ? 'ici' : ''}" data-k="${i}"><span>Question ${y.iq + 1}${y.q.bon ? ' ⚠️' : ''}</span><span>${info}</span></button>`;
   });
 
   let corps = `<p class="doux">${v.emoji} ${E(v.titre[0])} · question ${x.iq + 1} / ${v.questions.length} · ${st.tot} réponse(s)</p>`;
   if (v.type === 'intrus') {
-    corps += `<div class="titreq">${T(v.consigne)}</div>
+    const crits = CRI.CRITERES[v.crit];
+    corps += `<div class="titreq ${q.bon ? 'piege' : ''}">${T(q.bon ? v.consigneBon : v.consigne)}</div>
       ${q.sujet ? `<div class="sujet"><div class="etiq">Sujet d'activité</div>${T(q.sujet)}</div>` : ''}
       ${q.options.map((o, i) => {
-        const n = st.c[i].length, cl = etat.revele ? (i === q.intrus ? 'intrus' : 'ok') : '';
-        return `<div class="ligne ${cl}"><span class="lettre">${etat.revele && i === q.intrus ? '❌' : LETTRES[i]}</span><div>${T(o, v.so ? CRI.EDEC : null)}</div>
+        const n = st.c[i].length, cl = etat.revele ? (i === q.cible ? (q.bon ? 'seulbon' : 'intrus') : 'ok') : '';
+        return `<div class="ligne ${cl}"><span class="lettre">${etat.revele && i === q.cible ? (q.bon ? '✅' : '❌') : LETTRES[i]}</span><div>${T(o, v.so ? CRI.EDEC : null)}</div>
           <div class="jauge"><div style="width:${st.tot ? 100 * n / st.tot : 0}%"></div><span>${n} joueur${n > 1 ? 's' : ''}</span></div>
           ${noms && n ? `<div class="qui">${st.c[i].map(E).join(', ')}</div>` : ''}</div>`; }).join('')}
-      ${etat.revele ? `<div class="explic">${T(q.pourquoi)}</div>
-        <div class="mieux"><div class="etiq">Exemple de reformulation</div>${T(q.mieux, v.so ? CRI.EDEC : null)}</div>
-        <p class="doux">${st.pct == null ? '' : `${st.pct} % ont trouvé l'intrus (${st.c[q.intrus].length} / ${st.tot})`}</p>`
-        : `<p><button id="rev" style="font-size:1.2rem">Montrer l'intrus</button></p>`}`;
+      ${q.bon ? '' : `<div class="crits-bilan"><span class="doux">Critère choisi par ceux qui ont trouvé l'intrus :</span>
+        ${Object.entries(crits).map(([k, n]) => { const l = st.crit[k] || [], bon = etat.revele && q.criteres.includes(k);
+          return `<span class="pastille ${bon ? 'bon' : ''}" title="${E(n[0])}"><b>${k}</b> ${E(n[0])} : ${l.length}${noms && l.length ? ' (' + l.map(E).join(', ') + ')' : ''}</span>`; }).join('')}</div>`}
+      ${etat.revele ? `<div class="explic ${q.bon ? 'vertbis' : ''}">${T(q.pourquoi)}</div>
+        <div class="mieux"><div class="etiq">${q.bon ? 'Pour aller plus loin, un autre bon exemple' : 'Exemple de reformulation'}</div>${T(q.mieux, v.so ? CRI.EDEC : null)}</div>
+        <p class="doux">${st.pct == null ? '' : `${st.pct} % ont trouvé ${q.bon ? 'le seul bon' : "l'intrus"} (${st.c[q.cible].length} / ${st.tot})${q.bon ? '' : ` · ${st.bonCrit} avec le bon critère`}`}</p>`
+        : `<p><button id="rev" style="font-size:1.2rem">${q.bon ? 'Montrer le seul bon' : "Montrer l'intrus et le critère"}</button></p>`}`;
   } else {
     const titre = v.type === 'sujet'
       ? `<div class="titreq">${T(v.consigne)}</div><div class="sujet theme"><div class="etiq">Thème</div>${T(q.theme)}</div>`
