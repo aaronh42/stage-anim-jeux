@@ -1,7 +1,7 @@
 // =====================================================================
-//  SCÉNARIO « Une journée au camp » (v3) — jeu d'histoire à choix
+//  SCÉNARIO « Une journée au camp » (v4, 25 choix) — jeu d'histoire à choix
 //
-//  Chaque partie = exactement 15 choix, quel que soit le chemin.
+//  Chaque partie = exactement 25 choix, quel que soit le chemin.
 //  Au 3e choix, l'histoire se sépare en deux parcours très différents :
 //    - parcours « terrain » : construction, acti sans responsable, téléphone,
 //      terrain vide, fugue, confidence, coucher
@@ -21,8 +21,8 @@
 //  ⚠ Hébreu écrit par Claude : à faire relire par un locuteur natif.
 // =====================================================================
 window.SCENARIO = {
-  id: 'camp-v3',
-  nbChoix: 15,
+  id: 'camp-v4',
+  nbChoix: 25,
   titre: { fr: `Une journée au camp`, he: `יום אחד במחנה` },
   remplacements: {
     france: {
@@ -40,7 +40,7 @@ window.SCENARIO = {
     fr: `Camp d'été, 2e jour. Tu es anim 2. Avec Yonathan (anim 1, sa première année), tu t'occupes d'une équipe de 12 enfants de 9 à 12 ans, aidés de deux Zadeck : Eden (15 ans) et Raphaël (14 ans). Le chef de camp s'appelle Dan. Noa, anim 3, est la plus ancienne de l'équipe d'animation. Attention : cette fois, plusieurs réponses peuvent sembler bonnes. Cherchez la meilleure.`,
     he: `מחנה קיץ, היום השני. אתה anim 2. יחד עם יונתן (anim 1, השנה הראשונה שלו) אתה אחראי על קבוצה של 12 ילדים בני 9 עד 12, בעזרת שני Zadeck: עדן (בת 15) ורפאל (בן 14). ראש המחנה הוא דן. נועה, anim 3, היא הוותיקה ביותר בצוות. שימו לב: הפעם כמה תשובות יכולות להיראות נכונות. חפשו את הטובה ביותר.`,
   },
-  debut: 'tfila',
+  debut: 'reveil',
 
   situations: {
     // =============================================================== 1
@@ -78,19 +78,19 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Lui proposer d'écrire une lettre à sa maman pendant le temps calme.`, he: `להציע לו לכתוב מכתב לאמא בזמן המנוחה.` },
-          s: 1, suite: 'renfort',
+          s: 1, suite: 'petitdej',
           pourquoi: { fr: `Bonne idée, mais seule elle repousse le problème : il faut d'abord accueillir le chagrin maintenant.`, he: `רעיון טוב, אבל לבד הוא רק דוחה את הבעיה: צריך קודם לקבל את העצב עכשיו.` } },
         { t: { fr: `Rester quelques minutes avec lui, lui dire que c'est normal, puis lui confier un rôle dans l'activité.`, he: `להישאר איתו כמה דקות, להגיד לו שזה נורמלי, ואז לתת לו תפקיד בפעילות.` },
-          s: 3, suite: 'renfort',
+          s: 3, suite: 'petitdej',
           pourquoi: { fr: `Accueillir l'émotion sans la nourrir, puis occuper. Le 2e jour, c'est le pic du mal du pays. Si ça dure, on en parle au chef de camp.`, he: `לקבל את הרגש בלי להגדיל אותו, ואז להעסיק. היום השני הוא שיא הגעגועים. אם זה נמשך, מדברים עם ראש המחנה.` } },
         { t: { fr: `Aller voir Dan pour qu'il l'autorise exceptionnellement à appeler sa mère quelques minutes, pour le rassurer.`, he: `ללכת לדן כדי שירשה לו באופן חריג להתקשר לאמא כמה דקות, כדי להרגיע אותו.` },
-          s: 0, suite: 'renfort',
+          s: 0, suite: 'petitdej',
           pourquoi: { fr: `Piège : ça respecte la règle, mais un appel le 2e jour réveille souvent le manque et inquiète les parents. On essaie d'abord d'accompagner.`, he: `מלכודת: זה מכבד את הכלל, אבל שיחה ביום השני לרוב מגבירה את הגעגועים ומדאיגה את ההורים. קודם מנסים ללוות אותו.` } },
         { t: { fr: `Lui dire qu'il est grand maintenant, et l'emmener à l'activité.`, he: `להגיד לו שהוא כבר גדול, ולקחת אותו לפעילות.` },
-          s: -2, suite: 'renfort',
+          s: -2, suite: 'petitdej',
           pourquoi: { fr: `On nie ce qu'il ressent. Il se taira, mais le chagrin reviendra le soir, plus fort.`, he: `מתעלמים ממה שהוא מרגיש. הוא ישתוק, אבל העצב יחזור בערב, חזק יותר.` } },
       ],
-      surTemps: { suite: 'renfort' },
+      surTemps: { suite: 'petitdej' },
     },
 
     boude: {
@@ -102,19 +102,19 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Lui répondre que c'est lui qui donnait le mauvais exemple.`, he: `לענות לו שהוא זה שנתן דוגמה רעה.` },
-          s: -1, suite: 'renfort',
+          s: -1, suite: 'petitdej',
           pourquoi: { fr: `Piège : c'est vrai, mais vous vous disputez devant les enfants. Deux fautes ne font pas une raison.`, he: `מלכודת: זה נכון, אבל אתם רבים מול הילדים. שתי טעויות לא עושות צדק.` } },
         { t: { fr: `Lancer l'activité sans lui, et lui en parler ce soir.`, he: `להתחיל את הפעילות בלעדיו, ולדבר איתו בערב.` },
-          s: 1, suite: 'renfort',
+          s: 1, suite: 'petitdej',
           pourquoi: { fr: `L'équipe tourne, mais le conflit va empoisonner la journée. Mieux vaut le régler vite, en privé.`, he: `הקבוצה ממשיכה, אבל הסכסוך ירעיל את כל היום. עדיף לפתור מהר, בפרטיות.` } },
         { t: { fr: `« Tu as raison, on en parle après. » Et lancer l'activité.`, he: `״אתה צודק, נדבר אחר כך.״ ולהתחיל את הפעילות.` },
-          s: 3, suite: 'renfort',
+          s: 3, suite: 'petitdej',
           pourquoi: { fr: `Il a raison sur la forme. Reconnaître son erreur désamorce tout ; le fond (la tfila) se traite en privé.`, he: `הוא צודק בצורה. להודות בטעות מרגיע הכול; את העיקר (התפילה) מסדרים בפרטיות.` } },
         { t: { fr: `Aller chercher Noa pour qu'elle arbitre.`, he: `ללכת להביא את נועה שתכריע.` },
-          s: 0, suite: 'renfort',
+          s: 0, suite: 'petitdej',
           pourquoi: { fr: `Possible si le conflit dure, mais pas avant d'avoir essayé de vous parler à deux.`, he: `אפשרי אם הסכסוך נמשך, אבל לא לפני שניסיתם לדבר ביניכם.` } },
       ],
-      surTemps: { suite: 'renfort' },
+      surTemps: { suite: 'petitdej' },
     },
 
     // =============================================================== 3 (le parcours se sépare)
@@ -178,19 +178,19 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Lancer un jeu que tu connais par cœur, et envoyer un Zadeck chercher Myriam.`, he: `להתחיל משחק שאתה מכיר בעל פה, ולשלוח Zadeck לחפש את מרים.` },
-          s: 2, suite: 'telephone',
+          s: 2, suite: 'chaleur',
           pourquoi: { fr: `Bien : les enfants sont occupés tout de suite. Mais Dan doit savoir qu'un responsable d'acti a disparu, Myriam est peut-être en difficulté.`, he: `טוב: הילדים מועסקים מיד. אבל דן צריך לדעת שאחראית פעילות נעלמה, אולי מרים בבעיה.` } },
         { t: { fr: `Trouver la fiche d'acti de Myriam dans le marabout et lancer son grand jeu comme prévu, pour ne pas changer le programme.`, he: `למצוא את דף הפעילות של מרים באוהל הצוות ולהתחיל את המשחק שלה כמתוכנן, כדי לא לשנות את התוכנית.` },
-          s: 0, suite: 'telephone',
+          s: 0, suite: 'chaleur',
           pourquoi: { fr: `Piège : débrouillard, mais sans connaître les règles ni le matériel, le jeu sera mal cadré. Et personne ne cherche Myriam.`, he: `מלכודת: יוזמה, אבל בלי להכיר את החוקים והציוד, המשחק יהיה לא מאורגן. ואף אחד לא מחפש את מרים.` } },
         { t: { fr: `Lancer un jeu connu, et appeler Dan pour lui dire que Myriam n'est pas là.`, he: `להתחיל משחק מוכר, ולהתקשר לדן כדי לספר שמרים לא כאן.` },
-          s: 3, suite: 'telephone',
+          s: 3, suite: 'chaleur',
           pourquoi: { fr: `Le mieux : on occupe les enfants et on remonte l'info au chef de camp, qui retrouve Myriam et décide de la suite.`, he: `הכי טוב: מעסיקים את הילדים ומעבירים את המידע לראש המחנה, שימצא את מרים ויחליט על ההמשך.` } },
         { t: { fr: `Laisser les enfants jouer librement en attendant Myriam.`, he: `לתת לילדים לשחק חופשי עד שמרים תגיע.` },
-          s: -2, suite: 'telephone',
+          s: -2, suite: 'chaleur',
           pourquoi: { fr: `Un groupe sans cadre, c'est là qu'arrivent les accidents et les conflits.`, he: `קבוצה בלי מסגרת, שם קורות התאונות והמריבות.` } },
       ],
-      surTemps: { suite: 'telephone' },
+      surTemps: { suite: 'chaleur' },
     },
 
     plaie: {
@@ -202,16 +202,16 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Remettre un pansement propre, lui donner de l'eau, et surveiller l'évolution jusqu'au soir avant de décider.`, he: `לשים פלסטר נקי, לתת לו מים, ולעקוב אחרי המצב עד הערב לפני שמחליטים.` },
-          s: 0, suite: 'telephone',
+          s: 0, suite: 'chaleur',
           pourquoi: { fr: `Surveiller ne suffit plus : une plaie rouge et chaude doit être montrée tout de suite.`, he: `להשגיח כבר לא מספיק: פצע אדום וחם צריך להראות מיד.` } },
         { t: { fr: `L'emmener à {SOIN} et raconter exactement ce qui s'est passé et ce que tu as fait.`, he: `לקחת אותו ל{SOIN} ולספר בדיוק מה קרה ומה עשית.` },
-          s: 3, suite: 'telephone',
+          s: 3, suite: 'chaleur',
           pourquoi: { fr: `On rattrape : on transmet tout, précisément, même ses propres erreurs. La rougeur chaude peut être un début d'infection.`, he: `מתקנים: מעבירים הכול, בדיוק, גם את הטעויות שלך. אדמומיות חמה יכולה להיות תחילת זיהום.` } },
         { t: { fr: `Appeler ses parents pour savoir s'il est vacciné contre le tétanos.`, he: `להתקשר להורים שלו כדי לדעת אם הוא מחוסן נגד טטנוס.` },
-          s: -1, suite: 'telephone',
+          s: -1, suite: 'chaleur',
           pourquoi: { fr: `Piège : bonne question, mais la réponse est sur la {FICHE}, et ce n'est pas à l'anim d'appeler les parents.`, he: `מלכודת: שאלה טובה, אבל התשובה כתובה ב{FICHE}, ולא המדריך מתקשר להורים.` } },
       ],
-      surTemps: { suite: 'telephone' },
+      surTemps: { suite: 'chaleur' },
     },
 
     // =============================================================== 6T
@@ -300,19 +300,19 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Tout transférer immédiatement dans le frigo de l'infirmerie pour garder le froid, et prévenir Dan de la panne.`, he: `להעביר מיד הכול למקרר של המרפאה כדי לשמור על הקור, ולעדכן את דן על התקלה.` },
-          s: 1, suite: 'commande',
+          s: 1, suite: 'colis',
           pourquoi: { fr: `Bon réflexe de froid, mais sans savoir depuis quand il chauffe, le poulet et le lait ne doivent pas être servis : on les écarte.`, he: `תגובה טובה, אבל בלי לדעת ממתי הוא חם, אסור להגיש את העוף והחלב: מפרידים אותם.` } },
         { t: { fr: `Mettre le thermostat au maximum et revérifier dans une heure.`, he: `להעלות את התרמוסטט למקסימום ולבדוק שוב בעוד שעה.` },
-          s: -1, suite: 'commande',
+          s: -1, suite: 'colis',
           pourquoi: { fr: `Piège : réparer le frigo ne rend pas les aliments sains. Ce qui a chauffé reste douteux.`, he: `מלכודת: לתקן את המקרר לא הופך את האוכל לבטוח. מה שהתחמם נשאר בספק.` } },
         { t: { fr: `Écarter viande et laitages, sauver le reste dans un autre frigo, noter la température et prévenir Dan.`, he: `להפריד בשר ומוצרי חלב, להציל את השאר במקרר אחר, לרשום את הטמפרטורה ולעדכן את דן.` },
-          s: 3, suite: 'commande',
+          s: 3, suite: 'colis',
           pourquoi: { fr: `On écarte le sensible (viande, lait), on sauve le reste, on garde une trace écrite et on prévient.`, he: `מפרידים את הרגיש (בשר, חלב), מצילים את השאר, רושמים ומעדכנים.` } },
         { t: { fr: `Tout jeter immédiatement.`, he: `לזרוק הכול מיד.` },
-          s: 0, suite: 'commande',
+          s: 0, suite: 'colis',
           pourquoi: { fr: `Trop radical : une partie se sauve. Et Dan doit être prévenu avant qu'on jette, pour le menu et le fournisseur.`, he: `קיצוני מדי: חלק אפשר להציל. ודן צריך לדעת לפני שזורקים, בשביל התפריט והספק.` } },
       ],
-      surTemps: { suite: 'commande' },
+      surTemps: { suite: 'colis' },
     },
 
     // =============================================================== 6I
@@ -401,19 +401,19 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Demander à un Zadeck de lancer le chant, et l'appuyer.`, he: `לבקש מ-Zadeck להתחיל לשיר, ולתמוך בו.` },
-          s: 1, suite: 'fugue',
+          s: 1, suite: 'story',
           pourquoi: { fr: `Valorisant, mais il faut d'abord obtenir le silence, et ça c'est le rôle de l'anim.`, he: `מכבד אותו, אבל קודם צריך להשיג שקט, וזה התפקיד של המדריך.` } },
         { t: { fr: `Demander à un anim plus ancien s'il veut lancer.`, he: `לשאול מדריך ותיק יותר אם הוא רוצה להתחיל.` },
-          s: 1, suite: 'fugue',
+          s: 1, suite: 'story',
           pourquoi: { fr: `Piège : respectueux de la hiérarchie, mais la salle part pendant ce temps. Dans le doute, on lance.`, he: `מלכודת: מכבד את ההיררכיה, אבל בינתיים האולם מתרוקן. בספק, מתחילים.` } },
         { t: { fr: `Te lever, faire le signal de silence et lancer toi-même.`, he: `לקום, לעשות סימן שקט ולהתחיל בעצמך.` },
-          s: 3, suite: 'fugue',
+          s: 3, suite: 'story',
           pourquoi: { fr: `Prendre l'initiative : n'importe quel anim peut et doit lancer. Attendre, c'est perdre la salle.`, he: `ליזום: כל מדריך יכול וצריך להתחיל. לחכות זה לאבד את האולם.` } },
         { t: { fr: `Attendre le responsable du jour.`, he: `לחכות לאחראי היומי.` },
-          s: -1, suite: 'fugue',
+          s: -1, suite: 'story',
           pourquoi: { fr: `Les enfants partent sans Birkat. L'absence d'un responsable n'est pas une excuse.`, he: `הילדים יוצאים בלי ברכה. היעדרות האחראי היא לא תירוץ.` } },
       ],
-      surTemps: { suite: 'fugue', puis: { fr: `Les enfants sortent les uns après les autres. Le Birkat n'a pas été dit.`, he: `הילדים יוצאים אחד אחרי השני. לא בירכו ברכת המזון.` } },
+      surTemps: { suite: 'story', puis: { fr: `Les enfants sortent les uns après les autres. Le Birkat n'a pas été dit.`, he: `הילדים יוצאים אחד אחרי השני. לא בירכו ברכת המזון.` } },
     },
 
     // ######################### APRÈS-MIDI TERRAIN #########################
@@ -453,16 +453,16 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Lui dire calmement qu'il doit revenir pour sa sécurité, et marcher avec lui.`, he: `להגיד לו ברוגע שהוא חייב לחזור בשביל הביטחון שלו, וללכת איתו.` },
-          s: 2, suite: 'confidence',
+          s: 2, suite: 'orage',
           pourquoi: { fr: `Sécurité d'abord, bien. Mais sans écoute, il recommencera : son message mérite une réponse.`, he: `ביטחון קודם, טוב. אבל בלי הקשבה, הוא יעשה את זה שוב: למסר שלו מגיעה תשובה.` } },
         { t: { fr: `T'asseoir avec lui, l'écouter, puis rentrer ensemble à son rythme.`, he: `לשבת איתו, להקשיב לו, ואז לחזור ביחד בקצב שלו.` },
-          s: 3, suite: 'confidence',
+          s: 3, suite: 'orage',
           pourquoi: { fr: `Une fugue est un message. Il est en sécurité avec toi : prends le temps d'écouter, il te dira peut-être pourquoi.`, he: `בריחה היא מסר. הוא בטוח איתך: קח זמן להקשיב, אולי הוא יספר לך למה.` } },
         { t: { fr: `Lui dire que Dan va appeler ses parents s'il ne revient pas.`, he: `להגיד לו שדן יתקשר להורים שלו אם הוא לא יחזור.` },
-          s: -1, suite: 'confidence',
+          s: -1, suite: 'orage',
           pourquoi: { fr: `Piège : la menace des parents peut marcher, ou être exactement ce qu'il veut (rentrer). On écoute d'abord.`, he: `מלכודת: האיום בהורים יכול לעבוד, או להיות בדיוק מה שהוא רוצה (לחזור הביתה). קודם מקשיבים.` } },
       ],
-      surTemps: { suite: 'confidence' },
+      surTemps: { suite: 'orage' },
     },
 
     retard: {
@@ -474,16 +474,16 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Lui dire que tu voulais vérifier le camp pour ne pas l'inquiéter pour rien.`, he: `להגיד לו שרצית לבדוק את המחנה כדי לא להדאיג אותו סתם.` },
-          s: 0, suite: 'confidence', puis: { fr: `Nathan est retrouvé une heure plus tard à l'entrée du village.`, he: `נתן נמצא אחרי שעה בכניסה לכפר.` },
+          s: 0, suite: 'orage', puis: { fr: `Nathan est retrouvé une heure plus tard à l'entrée du village.`, he: `נתן נמצא אחרי שעה בכניסה לכפר.` },
           pourquoi: { fr: `C'est sincère, mais ça reste une justification : la priorité est de lancer les recherches, l'explication viendra après.`, he: `זה כן, אבל זו הצדקה: העדיפות היא להתחיל לחפש, ההסבר יבוא אחר כך.` } },
         { t: { fr: `Tout lui dire, assumer, et organiser les recherches avec lui.`, he: `לספר לו הכול, לקחת אחריות, ולארגן איתו את החיפוש.` },
-          s: 3, suite: 'confidence', puis: { fr: `Nathan est retrouvé une heure plus tard à l'entrée du village. Dan a dû prévenir la police.`, he: `נתן נמצא אחרי שעה בכניסה לכפר. דן נאלץ להודיע למשטרה.` },
+          s: 3, suite: 'orage', puis: { fr: `Nathan est retrouvé une heure plus tard à l'entrée du village. Dan a dû prévenir la police.`, he: `נתן נמצא אחרי שעה בכניסה לכפר. דן נאלץ להודיע למשטרה.` },
           pourquoi: { fr: `On rattrape l'erreur : vérité, puis action, sans perdre une minute de plus.`, he: `מתקנים את הטעות: אמת, ואז פעולה, בלי לאבד עוד דקה.` } },
         { t: { fr: `Dire que tu viens juste de t'en rendre compte.`, he: `להגיד שרק עכשיו שמת לב.` },
-          s: -3, suite: 'confidence', puis: { fr: `Nathan est retrouvé à l'entrée du village. Le soir, un enfant raconte à Dan que tu savais depuis 16 h.`, he: `נתן נמצא בכניסה לכפר. בערב ילד מספר לדן שידעת מ-16:00.` },
+          s: -3, suite: 'orage', puis: { fr: `Nathan est retrouvé à l'entrée du village. Le soir, un enfant raconte à Dan que tu savais depuis 16 h.`, he: `נתן נמצא בכניסה לכפר. בערב ילד מספר לדן שידעת מ-16:00.` },
           pourquoi: { fr: `Mentir au chef de camp brise la confiance et fausse l'heure de disparition, essentielle pour la police.`, he: `שקר לראש המחנה שובר את האמון ומשבש את שעת ההיעלמות, שהיא חיונית למשטרה.` } },
       ],
-      surTemps: { suite: 'confidence' },
+      surTemps: { suite: 'orage' },
     },
 
     // =============================================================== 12T
@@ -496,19 +496,19 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Aller parler à Ariel tout de suite.`, he: `ללכת לדבר עם אריאל מיד.` },
-          s: 0, suite: 'veillee',
+          s: 0, suite: 'douche',
           pourquoi: { fr: `Rapide, mais Nathan sera vu comme celui qui a parlé, et risque des représailles. C'est le chef de camp qui organise la réponse.`, he: `מהיר, אבל נתן ייראה כמי שסיפר, ויש סכנה לנקמה. ראש המחנה מארגן את התגובה.` } },
         { t: { fr: `Lui promettre de garder le secret pour garder sa confiance, et surveiller discrètement sa tente chaque soir.`, he: `להבטיח לו לשמור סוד כדי לשמור על האמון שלו, ולהשגיח בשקט על האוהל שלו כל ערב.` },
-          s: -1, suite: 'veillee',
+          s: -1, suite: 'douche',
           pourquoi: { fr: `Piège : promettre le secret, c'est s'engager à ne pas protéger. Un anim ne garde jamais pour lui une violence.`, he: `מלכודת: להבטיח סוד זה להתחייב לא להגן. מדריך אף פעם לא שומר לעצמו אלימות.` } },
         { t: { fr: `Le croire, lui dire que tu ne peux pas garder le secret, et en parler à Dan.`, he: `להאמין לו, להגיד שאתה לא יכול לשמור את הסוד, ולדבר עם דן.` },
-          s: 3, suite: 'veillee',
+          s: 3, suite: 'douche',
           pourquoi: { fr: `On croit l'enfant, on ne ment pas sur le secret, et on transmet au chef de camp pour une réponse protégée.`, he: `מאמינים לילד, לא משקרים לגבי הסוד, ומעבירים לראש המחנה לתגובה שמגינה עליו.` } },
         { t: { fr: `L'encourager à en parler lui-même à Dan.`, he: `לעודד אותו לספר לדן בעצמו.` },
-          s: 0, suite: 'veillee',
+          s: 0, suite: 'douche',
           pourquoi: { fr: `Il t'a choisi toi. Le renvoyer vers quelqu'un d'autre, c'est risquer qu'il se taise.`, he: `הוא בחר בך. לשלוח אותו למישהו אחר זה להסתכן שהוא ישתוק.` } },
       ],
-      surTemps: { suite: 'veillee' },
+      surTemps: { suite: 'douche' },
     },
 
     // ######################### APRÈS-MIDI INTENDANCE #########################
@@ -547,22 +547,22 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Lui dire que ce n'est pas grave, et lui proposer de retourner animer pour se changer les idées.`, he: `להגיד לה שזה לא נורא, ולהציע לה לחזור להדריך כדי להתאוורר.` },
-          s: 0, suite: 'telephone2',
+          s: 0, suite: 'intox',
           pourquoi: { fr: `Elle a besoin d'être entendue, pas renvoyée au travail. Et c'était sérieux : on en tire une leçon, sans culpabiliser.`, he: `היא צריכה שישמעו אותה, לא שישלחו אותה לעבוד. וזה היה רציני: לומדים מזה, בלי להאשים.` } },
         { t: { fr: `Lui retirer les tâches de cuisine jusqu'à la fin du camp, par prudence.`, he: `להוריד אותה ממשימות מטבח עד סוף המחנה, ליתר ביטחון.` },
-          s: -1, suite: 'telephone2',
+          s: -1, suite: 'intox',
           pourquoi: { fr: `Piège : une sanction déguisée en prudence. Le vrai problème : une Zadeck seule avec de l'eau bouillante. C'est l'organisation des anims qui est en cause.`, he: `מלכודת: עונש שמתחפש לזהירות. הבעיה האמיתית: Zadeck לבד עם מים רותחים. זה הארגון של המדריכים.` } },
         { t: { fr: `Faire taire les accusations, la rassurer à l'écart, et reparler de sécurité plus tard.`, he: `להשתיק את ההאשמות, להרגיע אותה בצד, ולדבר על בטיחות אחר כך.` },
-          s: 3, suite: 'telephone2',
+          s: 3, suite: 'intox',
           pourquoi: { fr: `On protège la Zadeck des accusations, on la soutient, puis on fait de l'accident un apprentissage.`, he: `מגינים על ה-Zadeck מההאשמות, תומכים בה, ואז הופכים את התאונה ללמידה.` } },
         { t: { fr: `Laisser Noa, responsable des Zadeck, s'en occuper.`, he: `לתת לנועה, האחראית על ה-Zadeck, לטפל בזה.` },
-          s: 1, suite: 'telephone2',
+          s: 1, suite: 'intox',
           pourquoi: { fr: `Elle doit être informée, mais tu es là maintenant : un mot de soutien ne peut pas attendre.`, he: `צריך לעדכן אותה, אבל אתה כאן עכשיו: מילה של תמיכה לא יכולה לחכות.` } },
       ],
-      surTemps: { suite: 'telephone2' },
+      surTemps: { suite: 'intox' },
     },
 
-    // telephone2 : copie de « telephone » (créée plus bas), suite = veillée
+    // telephone2 : copie de « telephone » (créée plus bas), suite = douches
 
     // ######################### SOIRÉE (tout le monde) #########################
     // =============================================================== 13  ⏱
@@ -601,16 +601,16 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Laisser faire : la menace marche, ils se taisent enfin, et Yonathan garde son autorité devant eux.`, he: `לתת לזה לעבור: האיום עובד, הם סוף סוף שותקים, ויונתן שומר על הסמכות שלו מולם.` },
-          s: 0, suite: 'reunion',
+          s: 0, suite: 'sortie',
           pourquoi: { fr: `Piège : ça marche ce soir, mais une menace impossible détruit la crédibilité, et fait peur aux plus petits.`, he: `מלכודת: זה עובד הערב, אבל איום שאי אפשר לבצע הורס את האמינות, ומפחיד את הקטנים.` } },
         { t: { fr: `Dire aux enfants : « Personne ne dort dehors, Yonathan exagère. »`, he: `להגיד לילדים: ״אף אחד לא ישן בחוץ, יונתן מגזים.״` },
-          s: -2, suite: 'reunion',
+          s: -2, suite: 'sortie',
           pourquoi: { fr: `Règle d'or : on ne contredit pas un anim devant les enfants, même quand il a tort.`, he: `כלל הזהב: לא סותרים מדריך מול הילדים, גם כשהוא טועה.` } },
         { t: { fr: `Prendre le relais à côté de Yonathan avec le rituel du soir, puis lui parler.`, he: `להמשיך לצד יונתן עם טקס הלילה, ואז לדבר איתו.` },
-          s: 3, suite: 'reunion',
+          s: 3, suite: 'sortie',
           pourquoi: { fr: `On soutient le collègue épuisé sans le désavouer, et on ramène le calme par le rituel, pas la menace.`, he: `תומכים בעמית העייף בלי לבטל אותו, ומחזירים את השקט בעזרת טקס, לא איום.` } },
       ],
-      surTemps: { suite: 'reunion' },
+      surTemps: { suite: 'sortie' },
     },
 
     nuitvide: {
@@ -622,16 +622,16 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Aller au marabout demander qu'on organise un tour de garde.`, he: `ללכת לאוהל הצוות ולבקש לארגן תורנות.` },
-          s: 1, suite: 'reunion',
+          s: 1, suite: 'sortie',
           pourquoi: { fr: `Piège : bonne idée, mais l'enfant qui pleure attend pendant ce temps, et les tentes restent seules.`, he: `מלכודת: רעיון טוב, אבל בינתיים הילד שבוכה מחכה, והאוהלים נשארים לבד.` } },
         { t: { fr: `Aller voir l'enfant qui pleure, et envoyer un message au marabout pour qu'un anim par équipe revienne.`, he: `ללכת לילד שבוכה, ולשלוח הודעה לאוהל הצוות שמדריך מכל קבוצה יחזור.` },
-          s: 3, suite: 'reunion',
+          s: 3, suite: 'sortie',
           pourquoi: { fr: `L'enfant d'abord, et on rétablit tout de suite une présence adulte aux tentes.`, he: `קודם הילד, ומחזירים מיד נוכחות של מבוגרים לאוהלים.` } },
         { t: { fr: `Rester seul aux tentes toute la soirée pour que les enfants ne soient pas seuls, et en parler à Dan demain matin.`, he: `להישאר לבד באוהלים כל הערב כדי שהילדים לא יהיו לבד, ולדבר עם דן מחר בבוקר.` },
-          s: 1, suite: 'reunion',
+          s: 1, suite: 'sortie',
           pourquoi: { fr: `Tu protèges les enfants, mais un anim seul pour tout le camp ne suffit pas : il faut alerter maintenant.`, he: `אתה שומר על הילדים, אבל מדריך אחד לכל המחנה לא מספיק: צריך להתריע עכשיו.` } },
       ],
-      surTemps: { suite: 'reunion' },
+      surTemps: { suite: 'sortie' },
     },
 
     // =============================================================== 15
@@ -644,31 +644,320 @@ window.SCENARIO = {
       },
       choix: [
         { t: { fr: `Ne rien dire en réunion, mais parler à Yonathan en tête-à-tête après.`, he: `לא להגיד כלום בישיבה, אבל לדבר עם יונתן ביחידות אחר כך.` },
-          s: 1, suite: 'fin',
+          s: 1, suite: 'pipi',
           pourquoi: { fr: `Bien pour Yonathan, mais l'équipe ne corrige pas son organisation. La réunion est faite pour ça.`, he: `טוב ליונתן, אבל הצוות לא מתקן את הארגון שלו. הישיבה נועדה לזה.` } },
         { t: { fr: `Lister les erreurs de Yonathan, pour l'aider à progresser.`, he: `לפרט את הטעויות של יונתן, כדי לעזור לו להשתפר.` },
-          s: -2, suite: 'fin',
+          s: -2, suite: 'pipi',
           pourquoi: { fr: `Piège : sous couvert d'aide, on l'expose devant tous. Ses erreurs personnelles se traitent en privé.`, he: `מלכודת: בשם העזרה, חושפים אותו מול כולם. את הטעויות האישיות שלו מטפלים בפרטיות.` } },
         { t: { fr: `Parler des problèmes d'organisation que tu as vus, avec une solution, sans viser personne.`, he: `לדבר על בעיות הארגון שראית, עם פתרון, בלי לכוון לאף אחד.` },
-          s: 3, suite: 'fin',
+          s: 3, suite: 'pipi',
           pourquoi: { fr: `Des faits, pas des reproches, et une solution. Yonathan, lui, aura sa discussion en privé.`, he: `עובדות, לא האשמות, ופתרון. עם יונתן מדברים בפרטיות.` } },
         { t: { fr: `Dire que la journée a été dure mais s'est bien passée, et féliciter l'équipe pour finir sur une note positive.`, he: `להגיד שהיום היה קשה אבל עבר טוב, ולהחמיא לצוות כדי לסיים בטון חיובי.` },
-          s: -1, suite: 'fin',
+          s: -1, suite: 'pipi',
           pourquoi: { fr: `On cache les problèmes : ils reviendront demain.`, he: `מסתירים את הבעיות: הן יחזרו מחר.` } },
       ],
-      surTemps: { suite: 'fin' },
+      surTemps: { suite: 'pipi' },
+    },
+
+    // ######################### NOUVELLES SITUATIONS (v4) #########################
+    reveil: {
+      titre: { fr: `Le réveil`, he: `ההשכמה` },
+      temps: 60,
+      texte: {
+        fr: `7 h 45, rassemblement à 8 h. Eden, la Zadeck de ton équipe, dort encore. Les enfants de sa tente traînent en pyjama et se chamaillent.`,
+        he: `7:45, המסדר ב-8:00. עדן, ה-Zadeck של הקבוצה שלך, עדיין ישנה. הילדים באוהל שלה מסתובבים בפיג׳מה ורבים.`,
+      },
+      choix: [
+        { t: { fr: `La réveiller et lui rappeler discrètement ce qu'on attend d'elle.`, he: `להעיר אותה ולהזכיר לה בשקט מה מצפים ממנה.` },
+          s: 3, suite: 'tfila',
+          pourquoi: { fr: `Le Zadeck est en formation : on le responsabilise, sans le mettre en difficulté devant ses enfants.`, he: `ה-Zadeck בהכשרה: נותנים לו אחריות, בלי להביך אותו מול הילדים שלו.` } },
+        { t: { fr: `Réveiller toi-même les enfants de sa tente, et la laisser dormir dix minutes de plus : elle a animé tard hier soir.`, he: `להעיר בעצמך את הילדים באוהל שלה, ולתת לה לישון עוד עשר דקות: היא הדריכה עד מאוחר אתמול.` },
+          s: 1, suite: 'tfila',
+          pourquoi: { fr: `Piège : c'est gentil, mais on lui retire son rôle. Un Zadeck qu'on décharge ne progresse pas.`, he: `מלכודת: זה נחמד, אבל לוקחים ממנה את התפקיד. Zadeck שמורידים ממנו אחריות לא מתקדם.` } },
+        { t: { fr: `La réveiller et la recadrer fermement devant ses enfants.`, he: `להעיר אותה ולנזוף בה בתקיפות מול הילדים שלה.` },
+          s: -2, suite: 'tfila',
+          pourquoi: { fr: `Le Zadeck reste un jeune : le reprendre devant ses enfants lui fait perdre sa place.`, he: `ה-Zadeck עדיין נער: לנזוף בו מול הילדים גורם לו לאבד את מעמדו.` } },
+        { t: { fr: `Demander à Raphaël, l'autre Zadeck, de la réveiller et de gérer sa tente.`, he: `לבקש מרפאל, ה-Zadeck השני, להעיר אותה ולטפל באוהל שלה.` },
+          s: 0, suite: 'tfila',
+          pourquoi: { fr: `On transfère le problème à un autre jeune, et Eden n'apprend rien. Accompagner les Zadeck, c'est le rôle de l'anim.`, he: `מעבירים את הבעיה לנער אחר, ועדן לא לומדת כלום. ללוות את ה-Zadeck זה התפקיד של המדריך.` } },
+      ],
+      surTemps: { suite: 'tfila', puis: { fr: `L'équipe arrive en retard au rassemblement. Dan te regarde.`, he: `הקבוצה מגיעה באיחור למסדר. דן מסתכל עליך.` } },
+    },
+
+    petitdej: {
+      titre: { fr: `L'assiette vide`, he: `הצלחת המלאה` },
+      temps: 60,
+      texte: {
+        fr: `Petit-déjeuner. Lior, 10 ans, ne touche pas à son assiette. Yonathan te glisse : « Hier soir non plus, il n'a rien mangé. » Lior dit juste qu'il n'a pas faim.`,
+        he: `ארוחת בוקר. ליאור, בן 10, לא נוגע בצלחת. יונתן לוחש לך: ״גם אתמול בערב הוא לא אכל כלום.״ ליאור רק אומר שהוא לא רעב.`,
+      },
+      choix: [
+        { t: { fr: `Insister gentiment pour qu'il mange au moins un morceau de pain et boive son chocolat.`, he: `להתעקש בעדינות שיאכל לפחות חתיכת לחם וישתה את השוקו.` },
+          s: 1, suite: 'renfort',
+          pourquoi: { fr: `On s'occupe de l'assiette, pas de la cause : deux repas sautés, c'est un signal à comprendre.`, he: `מטפלים בצלחת, לא בסיבה: שתי ארוחות שדילג עליהן זה סימן שצריך להבין.` } },
+        { t: { fr: `Ne pas forcer, lui parler seul un moment, et prévenir {SOIN} et Dan.`, he: `לא להכריח, לדבר איתו לבד כמה רגעים, ולעדכן את {SOIN} ואת דן.` },
+          s: 3, suite: 'renfort',
+          pourquoi: { fr: `Ne plus manger, c'est un signal (mal du pays, maladie, souci). On écoute, on transmet, on surveille à plusieurs.`, he: `ילד שלא אוכל זה סימן (געגועים, מחלה, בעיה). מקשיבים, מעבירים הלאה, ומשגיחים ביחד.` } },
+        { t: { fr: `Le noter dans le cahier de suivi, et regarder au déjeuner s'il mange.`, he: `לרשום את זה ביומן המעקב, ולבדוק בצהריים אם הוא אוכל.` },
+          s: 0, suite: 'renfort',
+          pourquoi: { fr: `Piège : noter est bien, mais attendre un 3e repas sans rien faire, c'est trop.`, he: `מלכודת: לרשום זה טוב, אבל לחכות לארוחה שלישית בלי לעשות כלום זה יותר מדי.` } },
+        { t: { fr: `Lui dire qu'il ne quitte pas la table avant d'avoir fini.`, he: `להגיד לו שהוא לא קם מהשולחן לפני שהוא מסיים.` },
+          s: -2, suite: 'renfort',
+          pourquoi: { fr: `Forcer à manger crée un conflit et peut aggraver un trouble. Jamais de chantage autour de la nourriture.`, he: `להכריח לאכול יוצר עימות ויכול להחמיר בעיה. אף פעם לא סחטנות סביב אוכל.` } },
+      ],
+      surTemps: { suite: 'renfort' },
+    },
+
+    chaleur: {
+      titre: { fr: `Le soleil`, he: `השמש` },
+      temps: 30,
+      texte: {
+        fr: `Fin de matinée, plein soleil. Yanis, 9 ans, s'assoit à l'écart. Il est tout rouge, il a mal à la tête et vient de vomir. Il n'a pas de casquette.`,
+        he: `סוף הבוקר, שמש חזקה. יאניס, בן 9, מתיישב בצד. הוא אדום לגמרי, כואב לו הראש והוא הקיא עכשיו. אין לו כובע.`,
+      },
+      choix: [
+        { t: { fr: `L'allonger à l'ombre, le rafraîchir, le faire boire par petites gorgées, et faire venir {SOIN}.`, he: `להשכיב אותו בצל, לקרר אותו, לתת לו לשתות בלגימות קטנות, ולקרוא ל{SOIN}.` },
+          s: 3, suite: 'telephone',
+          pourquoi: { fr: `Coup de chaleur : ombre, rafraîchir, boire doucement, alerter. S'il devient confus : {URG}.`, he: `מכת חום: צל, קירור, שתייה לאט, להזעיק. אם הוא מתבלבל: {URG}.` } },
+        { t: { fr: `Lui faire boire d'un coup une grande bouteille d'eau bien fraîche, puis le laisser se reposer à l'ombre jusqu'au repas.`, he: `לתת לו לשתות בבת אחת בקבוק גדול של מים קרים, ואז לתת לו לנוח בצל עד הארוחה.` },
+          s: -1, suite: 'telephone',
+          pourquoi: { fr: `Piège : il faut boire, mais par petites gorgées, sinon il revomit. Et {SOIN} doit le voir.`, he: `מלכודת: צריך לשתות, אבל בלגימות קטנות, אחרת הוא יקיא שוב. ו{SOIN} צריך לראות אותו.` } },
+        { t: { fr: `Arrêter l'activité et mettre tout le groupe à l'ombre.`, he: `לעצור את הפעילות ולהעביר את כל הקבוצה לצל.` },
+          s: 1, suite: 'telephone',
+          pourquoi: { fr: `Bonne prévention pour les autres, mais Yanis a besoin d'un soin immédiat et de {SOIN}.`, he: `מניעה טובה לאחרים, אבל יאניס צריך טיפול מיידי ואת {SOIN}.` } },
+        { t: { fr: `C'est la fatigue : il fera la sieste au temps calme.`, he: `זו עייפות: הוא ינוח בזמן המנוחה.` },
+          s: -2, suite: 'telephone',
+          pourquoi: { fr: `Rougeur, mal de tête et vomissements au soleil = coup de chaleur. Ça se traite tout de suite.`, he: `אדמומיות, כאב ראש והקאה בשמש = מכת חום. מטפלים בזה מיד.` } },
+      ],
+      surTemps: { suite: 'telephone', puis: { fr: `Yanis vomit de nouveau. Un Zadeck court chercher {SOIN}.`, he: `יאניס מקיא שוב. Zadeck רץ לקרוא ל{SOIN}.` } },
+    },
+
+    colis: {
+      titre: { fr: `Le colis de bonbons`, he: `חבילת הממתקים` },
+      temps: 45,
+      texte: {
+        fr: `Un parent a envoyé un colis à Noam, 11 ans : trois paquets de bonbons. Noam les distribue déjà à toute sa tente. Les colis doivent passer par les anims, et certains paquets n'ont pas de label casher.`,
+        he: `הורה שלח חבילה לנועם, בן 11: שלוש שקיות ממתקים. נועם כבר מחלק אותם לכל האוהל. חבילות צריכות לעבור דרך המדריכים, ולחלק מהשקיות אין הכשר.`,
+      },
+      choix: [
+        { t: { fr: `Garder les paquets avec un label casher, confisquer les autres.`, he: `להשאיר את השקיות עם הכשר, ולהחרים את האחרות.` },
+          s: 1, suite: 'commande',
+          pourquoi: { fr: `Tu vérifies la cacheroute, mais pas les allergies (fruits à coque…) : c'est pour ça que les colis passent par l'équipe.`, he: `בדקת כשרות, אבל לא אלרגיות (אגוזים…): בגלל זה החבילות עוברות דרך הצוות.` } },
+        { t: { fr: `Récupérer les bonbons avec Noam, sans drame, et les donner à Dan.`, he: `לאסוף את הממתקים יחד עם נועם, בלי דרמה, ולתת אותם לדן.` },
+          s: 3, suite: 'commande',
+          pourquoi: { fr: `La règle est appliquée sans humilier. Dan vérifie cacheroute et allergies, puis les bonbons pourront être partagés.`, he: `הכלל נאכף בלי להשפיל. דן בודק כשרות ואלרגיות, ואז אפשר יהיה לחלק את הממתקים.` } },
+        { t: { fr: `Le laisser finir de distribuer, c'est gentil de partager, et rappeler la règle pour la prochaine fois.`, he: `לתת לו לסיים לחלק, זה יפה לשתף, ולהזכיר את הכלל לפעם הבאה.` },
+          s: 0, suite: 'commande',
+          pourquoi: { fr: `Piège : on reste sympa, mais un enfant allergique ou un problème de cacheroute est peut-être déjà dans les bouches.`, he: `מלכודת: נשארים נחמדים, אבל אולי ילד אלרגי או בעיית כשרות כבר בפה.` } },
+        { t: { fr: `Confisquer le colis devant toute la tente.`, he: `להחרים את החבילה מול כל האוהל.` },
+          s: -1, suite: 'commande',
+          pourquoi: { fr: `Noam n'a rien fait de mal exprès. On applique la règle sans l'afficher devant les autres.`, he: `נועם לא עשה משהו רע בכוונה. אוכפים את הכלל בלי להציג אותו מול כולם.` } },
+      ],
+      surTemps: { suite: 'commande' },
+    },
+
+    story: {
+      titre: { fr: `La story`, he: `הסטורי` },
+      temps: 60,
+      texte: {
+        fr: `Temps calme. Tu vois que Yonathan a posté une story Instagram : des photos des enfants de l'équipe, visages bien visibles, avec le nom du camp.`,
+        he: `זמן מנוחה. אתה רואה שיונתן העלה סטורי לאינסטגרם: תמונות של ילדי הקבוצה, הפנים ברורות, עם שם המחנה.`,
+      },
+      choix: [
+        { t: { fr: `Lui demander de la supprimer, sans en parler à Dan pour ne pas lui attirer d'ennuis.`, he: `לבקש ממנו למחוק, בלי לספר לדן כדי לא להכניס אותו לצרות.` },
+          s: 1, suite: 'fugue',
+          pourquoi: { fr: `Piège : la solidarité ne doit pas cacher un problème. Si un parent l'a vue, Dan sera pris au dépourvu.`, he: `מלכודת: סולידריות לא צריכה להסתיר בעיה. אם הורה ראה, דן יופתע.` } },
+        { t: { fr: `Lui demander de flouter les visages et d'enlever le nom du camp.`, he: `לבקש ממנו לטשטש את הפנים ולהוריד את שם המחנה.` },
+          s: 0, suite: 'fugue',
+          pourquoi: { fr: `Mieux que rien, mais le principe reste : les photos des enfants ne vont pas sur un compte perso.`, he: `עדיף מכלום, אבל העיקרון נשאר: תמונות של ילדים לא עולות לחשבון אישי.` } },
+        { t: { fr: `Lui demander de la supprimer tout de suite, et prévenir Dan.`, he: `לבקש ממנו למחוק מיד, ולעדכן את דן.` },
+          s: 3, suite: 'fugue',
+          pourquoi: { fr: `Droit à l'image : pas de photos d'enfants sur les réseaux perso. Dan doit savoir, des parents ont pu la voir.`, he: `הזכות לתמונה: אין תמונות של ילדים ברשתות אישיות. דן צריך לדעת, אולי הורים ראו.` } },
+        { t: { fr: `Le signaler directement à Dan, sans lui en parler d'abord.`, he: `לדווח ישר לדן, בלי לדבר איתו קודם.` },
+          s: 0, suite: 'fugue',
+          pourquoi: { fr: `Dan doit savoir, mais commencer par parler au collègue, c'est plus juste, et la story disparaît plus vite.`, he: `דן צריך לדעת, אבל להתחיל בשיחה עם העמית זה הוגן יותר, והסטורי נעלם מהר יותר.` } },
+      ],
+      surTemps: { suite: 'fugue' },
+    },
+
+    orage: {
+      titre: { fr: `L'orage`, he: `הסערה` },
+      temps: 15,
+      texte: {
+        fr: `Grand jeu en forêt, en bordure du camp. Le ciel devient noir, un coup de tonnerre éclate tout près. Les enfants sont dispersés par équipes.`,
+        he: `משחק גדול ביער, בקצה המחנה. השמיים משחירים, רעם חזק נשמע ממש קרוב. הילדים מפוזרים בקבוצות.`,
+      },
+      choix: [
+        { t: { fr: `Regrouper tout le monde sous le grand chêne, à l'abri de la pluie, en attendant que ça passe.`, he: `לאסוף את כולם מתחת לאלון הגדול, מוגנים מהגשם, עד שזה יעבור.` },
+          s: -2, suite: 'confidence',
+          pourquoi: { fr: `Jamais sous un arbre isolé pendant un orage : c'est là que tombe la foudre.`, he: `אף פעם לא מתחת לעץ בודד בזמן סערה: שם נופל הברק.` } },
+        { t: { fr: `Signal de rassemblement, compter, et rentrer tout le monde dans les bâtiments.`, he: `סימן מפגש, לספור, ולהכניס את כולם לבניינים.` },
+          s: 3, suite: 'confidence',
+          pourquoi: { fr: `On rassemble, on compte, on met à l'abri dans un bâtiment en dur.`, he: `אוספים, סופרים, ונכנסים למבנה סגור.` } },
+        { t: { fr: `Rentrer en courant avec les enfants les plus proches, les autres suivront.`, he: `לרוץ פנימה עם הילדים הקרובים, האחרים יבואו אחריכם.` },
+          s: 1, suite: 'confidence',
+          pourquoi: { fr: `Piège : on met à l'abri, mais sans compter, on peut oublier une équipe dans la forêt.`, he: `מלכודת: נכנסים למחסה, אבל בלי לספור אפשר לשכוח קבוצה ביער.` } },
+        { t: { fr: `Appeler Dan pour savoir s'il faut arrêter le jeu.`, he: `להתקשר לדן כדי לשאול אם לעצור את המשחק.` },
+          s: 0, suite: 'confidence',
+          pourquoi: { fr: `Le danger est immédiat : on met à l'abri d'abord, on prévient ensuite.`, he: `הסכנה מיידית: קודם נכנסים למחסה, ואז מעדכנים.` } },
+      ],
+      surTemps: { suite: 'confidence', puis: { fr: `La pluie tombe à verse. Les enfants rentrent seuls, trempés, par petits groupes.`, he: `גשם שוטף. הילדים חוזרים לבד, רטובים, בקבוצות קטנות.` } },
+    },
+
+    intox: {
+      titre: { fr: `Les maux de ventre`, he: `כאבי הבטן` },
+      temps: 30,
+      texte: {
+        fr: `Une heure après le goûter, trois enfants ont mal au ventre. Deux vomissent. Ils ont tous mangé à la même table.`,
+        he: `שעה אחרי ארוחת ארבע, לשלושה ילדים כואבת הבטן. שניים מקיאים. כולם אכלו באותו שולחן.`,
+      },
+      choix: [
+        { t: { fr: `Les emmener à {SOIN}, et jeter vite les restes du goûter pour que personne d'autre n'en mange.`, he: `לקחת אותם ל{SOIN}, ולזרוק מהר את שאריות הארוחה כדי שאף אחד אחר לא יאכל.` },
+          s: 1, suite: 'telephone2',
+          pourquoi: { fr: `Piège : jeter semble prudent, mais on détruit les preuves. On met de côté, on ne jette pas.`, he: `מלכודת: לזרוק נראה זהיר, אבל הורסים את הראיות. שומרים בצד, לא זורקים.` } },
+        { t: { fr: `Les faire voir à {SOIN}, prévenir Dan, et mettre de côté les restes.`, he: `להראות אותם ל{SOIN}, לעדכן את דן, ולשמור בצד את השאריות.` },
+          s: 3, suite: 'telephone2',
+          pourquoi: { fr: `Plusieurs malades après le même repas = suspicion d'intoxication. On soigne, on alerte, on garde les restes pour comprendre.`, he: `כמה חולים אחרי אותה ארוחה = חשד להרעלה. מטפלים, מתריעים, ושומרים את השאריות כדי להבין.` } },
+        { t: { fr: `Les coucher et surveiller : c'est sûrement la chaleur.`, he: `להשכיב אותם ולהשגיח: זה בטח החום.` },
+          s: 0, suite: 'telephone2',
+          pourquoi: { fr: `Trois enfants malades à la même table, ce n'est pas un hasard : il faut alerter.`, he: `שלושה ילדים חולים באותו שולחן זה לא מקרה: צריך להתריע.` } },
+        { t: { fr: `Appeler tout de suite leurs parents.`, he: `להתקשר מיד להורים שלהם.` },
+          s: -1, suite: 'telephone2',
+          pourquoi: { fr: `Ce n'est pas le rôle de l'anim : Dan et {SOIN} informent les familles une fois la situation claire.`, he: `זה לא התפקיד של המדריך: דן ו{SOIN} מעדכנים את המשפחות כשהמצב ברור.` } },
+      ],
+      surTemps: { suite: 'telephone2' },
+    },
+
+    douche: {
+      titre: { fr: `Les douches`, he: `המקלחות` },
+      temps: 45,
+      texte: {
+        fr: `17 h, douches. En passant devant les sanitaires, tu vois que Yonathan est seul dans une cabine fermée avec Ariel, 9 ans, « pour l'aider à se laver les cheveux ». Personne d'autre autour.`,
+        he: `17:00, מקלחות. כשאתה עובר ליד השירותים, אתה רואה שיונתן לבד בתא סגור עם אריאל, בן 9, ״כדי לעזור לו לחפוף את השיער״. אין אף אחד אחר מסביב.`,
+      },
+      choix: [
+        { t: { fr: `Lui rappeler la règle en privé après les douches, sans en parler à Dan : il voulait juste aider.`, he: `להזכיר לו את הכלל בפרטיות אחרי המקלחות, בלי לספר לדן: הוא רק רצה לעזור.` },
+          s: 1, suite: 'allergie',
+          pourquoi: { fr: `Piège : rappeler la règle est bien, mais ce type de situation remonte toujours au chef de camp, même si tout va bien.`, he: `מלכודת: להזכיר את הכלל זה טוב, אבל מצב כזה תמיד מגיע לראש המחנה, גם אם הכול בסדר.` } },
+        { t: { fr: `Rester devant la porte jusqu'à ce qu'ils sortent.`, he: `לעמוד ליד הדלת עד שהם יוצאים.` },
+          s: 0, suite: 'allergie',
+          pourquoi: { fr: `Tu sécurises le moment, mais la règle doit être rappelée et Dan prévenu.`, he: `אתה מאבטח את הרגע, אבל צריך להזכיר את הכלל ולעדכן את דן.` } },
+        { t: { fr: `Lui demander de sortir et d'ouvrir la porte, puis en parler avec lui et avec Dan.`, he: `לבקש ממנו לצאת ולפתוח את הדלת, ואז לדבר על זה איתו ועם דן.` },
+          s: 3, suite: 'allergie',
+          pourquoi: { fr: `Règle de protection : un adulte n'est jamais seul avec un enfant hors de la vue des autres. Ça protège l'enfant ET l'anim.`, he: `כלל הגנה: מבוגר אף פעם לא לבד עם ילד מחוץ לטווח הראייה של אחרים. זה מגן על הילד וגם על המדריך.` } },
+        { t: { fr: `Ne rien dire : il aide un petit.`, he: `לא להגיד כלום: הוא עוזר לקטן.` },
+          s: -2, suite: 'allergie',
+          pourquoi: { fr: `Même avec de bonnes intentions, cette situation met l'enfant et l'anim en danger. On ne la laisse jamais passer.`, he: `גם עם כוונות טובות, המצב הזה מסכן את הילד ואת המדריך. אף פעם לא נותנים לזה לעבור.` } },
+      ],
+      surTemps: { suite: 'allergie' },
+    },
+
+    allergie: {
+      titre: { fr: `Le dîner`, he: `ארוחת הערב` },
+      temps: 15,
+      texte: {
+        fr: `Au dîner, Yaël, 10 ans, allergique aux fruits à coque (c'est sur sa {FICHE}, son stylo d'adrénaline est chez {SOIN}), se met à tousser. Ses lèvres gonflent, elle respire mal.`,
+        he: `בארוחת הערב יעל, בת 10, אלרגית לאגוזים (זה כתוב ב{FICHE} שלה, מזרק האדרנלין שלה אצל {SOIN}), מתחילה להשתעל. השפתיים שלה מתנפחות, וקשה לה לנשום.`,
+      },
+      choix: [
+        { t: { fr: `Courir chercher Dan pour qu'il décide quoi faire, c'est lui le responsable.`, he: `לרוץ להביא את דן כדי שהוא יחליט מה לעשות, הוא האחראי.` },
+          s: -1, suite: 'veillee',
+          pourquoi: { fr: `Piège : prévenir le chef de camp, oui, mais en urgence vitale on agit d'abord. Et on ne laisse pas Yaël seule.`, he: `מלכודת: לעדכן את ראש המחנה, כן, אבל במצב מסכן חיים פועלים קודם. ולא משאירים את יעל לבד.` } },
+        { t: { fr: `Faire apporter son stylo, appeler {URG}, rester avec elle assise.`, he: `לבקש שיביאו את המזרק, להתקשר ל{URG}, להישאר איתה בישיבה.` },
+          s: 3, suite: 'veillee',
+          pourquoi: { fr: `Lèvres qui gonflent + gêne respiratoire = réaction grave. Adrénaline selon son protocole, secours, position assise, jamais seule.`, he: `שפתיים מתנפחות + קושי בנשימה = תגובה קשה. אדרנלין לפי הפרוטוקול, חירום, ישיבה, אף פעם לא לבד.` } },
+        { t: { fr: `L'allonger sur le dos et lui donner de l'eau.`, he: `להשכיב אותה על הגב ולתת לה מים.` },
+          s: -2, suite: 'veillee',
+          pourquoi: { fr: `Allongée, elle respire encore plus mal : position assise. Et l'eau ne fait rien contre l'allergie.`, he: `בשכיבה קשה לה עוד יותר לנשום: ישיבה. והמים לא עוזרים נגד האלרגיה.` } },
+        { t: { fr: `Lui donner l'antihistaminique de la trousse et surveiller.`, he: `לתת לה את האנטיהיסטמין מהערכה ולהשגיח.` },
+          s: 0, suite: 'veillee',
+          pourquoi: { fr: `Pour une petite réaction, peut-être ; mais quand la respiration est touchée, c'est l'adrénaline et les secours.`, he: `לתגובה קלה אולי; אבל כשהנשימה נפגעת, צריך אדרנלין וחירום.` } },
+      ],
+      surTemps: { suite: 'veillee', puis: { fr: `Yonathan réagit à ta place et fait appeler les secours. Yaël part à l'hôpital.`, he: `יונתן מגיב במקומך ומבקש להזעיק עזרה. יעל נלקחת לבית החולים.` } },
+    },
+
+    sortie: {
+      titre: { fr: `Un verre au village`, he: `משקה בכפר` },
+      temps: 60,
+      texte: {
+        fr: `23 h, les enfants dorment. Avi et Myriam proposent : « On va boire un verre au village, Noa reste. » Il resterait 2 anims pour 40 enfants. Ils insistent pour que tu viennes.`,
+        he: `23:00, הילדים ישנים. אבי ומרים מציעים: ״בואו נלך לשתות משהו בכפר, נועה נשארת.״ יישארו 2 מדריכים ל-40 ילדים. הם מתעקשים שתבוא.`,
+      },
+      choix: [
+        { t: { fr: `Accepter, mais seulement une heure et sans alcool.`, he: `להסכים, אבל רק לשעה ובלי אלכוהול.` },
+          s: -1, suite: 'reunion',
+          pourquoi: { fr: `Le compromis ne règle rien : le camp reste sous-encadré, et Dan n'a rien autorisé.`, he: `הפשרה לא פותרת כלום: המחנה נשאר בלי מספיק השגחה, ודן לא אישר כלום.` } },
+        { t: { fr: `Refuser pour toi, mais les laisser y aller : ce sont des adultes, ils sont libres de leur soirée.`, he: `לסרב בשבילך, אבל לתת להם ללכת: הם מבוגרים, הערב שלהם.` },
+          s: 0, suite: 'reunion',
+          pourquoi: { fr: `Piège : tu restes, mais tu laisses le camp sous-encadré la nuit. Sur un camp, on n'est jamais « en soirée libre ».`, he: `מלכודת: אתה נשאר, אבל משאיר את המחנה בלי מספיק השגחה בלילה. במחנה אף פעם לא ״בערב חופשי״.` } },
+        { t: { fr: `Refuser, leur dire que le camp a besoin d'eux, et qu'une sortie se décide avec Dan.`, he: `לסרב, להגיד להם שהמחנה צריך אותם, ושיציאה מחליטים עם דן.` },
+          s: 3, suite: 'reunion',
+          pourquoi: { fr: `L'encadrement de nuit est une obligation. Une sortie se décide avec le chef de camp, et pas d'alcool quand on est responsable d'enfants.`, he: `השגחה בלילה היא חובה. על יציאה מחליטים עם ראש המחנה, ולא שותים אלכוהול כשאחראים על ילדים.` } },
+        { t: { fr: `Aller prévenir Dan de leur projet tout de suite.`, he: `ללכת לספר לדן מיד על התוכנית שלהם.` },
+          s: 1, suite: 'reunion',
+          pourquoi: { fr: `Dan doit savoir s'ils partent, mais leur parler d'abord suffit souvent à les faire renoncer, sans conflit.`, he: `דן צריך לדעת אם הם יוצאים, אבל לדבר איתם קודם לרוב מספיק כדי שיוותרו, בלי עימות.` } },
+      ],
+      surTemps: { suite: 'reunion', puis: { fr: `Ils partent sans toi. Il reste 2 anims pour tout le camp.`, he: `הם יוצאים בלעדיך. נשארים 2 מדריכים לכל המחנה.` } },
+    },
+
+    pipi: {
+      titre: { fr: `2 h du matin`, he: `2 בלילה` },
+      temps: 60,
+      texte: {
+        fr: `2 h du matin. Eitan, 9 ans, te réveille en chuchotant, en larmes : il a fait pipi au lit. Il a peur que les autres de sa tente le sachent.`,
+        he: `2 בלילה. איתן, בן 9, מעיר אותך בלחישה, בוכה: הוא הרטיב במיטה. הוא מפחד שהאחרים באוהל ידעו.`,
+      },
+      choix: [
+        { t: { fr: `Lui donner un pyjama propre et le faire dormir à l'infirmerie pour le reste de la nuit.`, he: `לתת לו פיג׳מה נקייה ולתת לו לישון במרפאה עד הבוקר.` },
+          s: 1, suite: 'fievre',
+          pourquoi: { fr: `Discret cette nuit, mais il sera absent de sa tente au réveil : les autres poseront des questions.`, he: `בשקט הלילה, אבל בבוקר הוא לא יהיה באוהל: האחרים ישאלו שאלות.` } },
+        { t: { fr: `Le rassurer, l'aider à se changer et changer les draps sans réveiller la tente.`, he: `להרגיע אותו, לעזור לו להחליף בגדים ולהחליף מצעים בלי להעיר את האוהל.` },
+          s: 3, suite: 'fievre',
+          pourquoi: { fr: `Discrétion totale : c'est fréquent en camp. On protège l'enfant de la honte, et on en parle à {SOIN} le lendemain.`, he: `דיסקרטיות מלאה: זה נפוץ במחנה. מגינים על הילד מבושה, ומדברים עם {SOIN} למחרת.` } },
+        { t: { fr: `L'aider à se changer, et appeler ses parents demain pour savoir si ça lui arrive souvent.`, he: `לעזור לו להחליף בגדים, ולהתקשר מחר להורים שלו כדי לשאול אם זה קורה לו הרבה.` },
+          s: 0, suite: 'fievre',
+          pourquoi: { fr: `Piège : la question est utile, mais c'est {SOIN} ou Dan qui la pose (via la {FICHE} et les parents).`, he: `מלכודת: השאלה מועילה, אבל {SOIN} או דן שואלים אותה (דרך ה{FICHE} וההורים).` } },
+        { t: { fr: `Lui dire de se changer seul, vous verrez demain.`, he: `להגיד לו להחליף לבד, ונראה מחר.` },
+          s: -2, suite: 'fievre',
+          pourquoi: { fr: `Il est venu vers toi en larmes : le renvoyer seul, c'est le laisser avec sa honte.`, he: `הוא בא אליך בוכה: לשלוח אותו לבד זה להשאיר אותו עם הבושה.` } },
+      ],
+      surTemps: { suite: 'fievre' },
+    },
+
+    fievre: {
+      titre: { fr: `5 h du matin`, he: `5 בבוקר` },
+      temps: 30,
+      texte: {
+        fr: `5 h du matin. Tamar vient te chercher : sa voisine de tente, Mia, 10 ans, est brûlante, elle tremble, la lumière lui fait mal aux yeux et elle a mal à la nuque.`,
+        he: `5 בבוקר. תמר באה לקרוא לך: השכנה שלה באוהל, מיה, בת 10, בוערת מחום, רועדת, האור מכאיב לה בעיניים וכואב לה העורף.`,
+      },
+      choix: [
+        { t: { fr: `Réveiller {SOIN} pour qu'il prenne sa température et décide de la suite.`, he: `להעיר את {SOIN} כדי שימדוד חום ויחליט על ההמשך.` },
+          s: 1, suite: 'fin',
+          pourquoi: { fr: `Piège : c'est le bon réflexe d'habitude, mais ces signes-là imposent d'appeler les secours sans attendre.`, he: `מלכודת: בדרך כלל זו התגובה הנכונה, אבל הסימנים האלה מחייבים להזעיק עזרה בלי לחכות.` } },
+        { t: { fr: `Appeler {URG} et réveiller {SOIN} et Dan tout de suite.`, he: `להתקשר ל{URG} ולהעיר מיד את {SOIN} ואת דן.` },
+          s: 3, suite: 'fin',
+          pourquoi: { fr: `Fièvre + nuque douloureuse + lumière qui gêne = signes possibles de méningite. Urgence absolue, même à 5 h du matin.`, he: `חום + כאב בעורף + רגישות לאור = סימנים אפשריים לדלקת קרום המוח. חירום מוחלט, גם ב-5 בבוקר.` } },
+        { t: { fr: `Lui donner de l'eau fraîche, la laisser dormir, et la faire voir à {SOIN} au réveil.`, he: `לתת לה מים קרים, לתת לה לישון, ולהראות אותה ל{SOIN} כשתתעורר.` },
+          s: -2, suite: 'fin',
+          pourquoi: { fr: `Ces signes ne peuvent pas attendre le matin : quelques heures peuvent tout changer.`, he: `הסימנים האלה לא יכולים לחכות לבוקר: כמה שעות יכולות לשנות הכול.` } },
+        { t: { fr: `Appeler ses parents pour savoir si elle a déjà eu ça.`, he: `להתקשר להורים שלה כדי לשאול אם היה לה כבר דבר כזה.` },
+          s: -1, suite: 'fin',
+          pourquoi: { fr: `On perd du temps, et ce n'est pas à l'anim de le faire. Urgence d'abord.`, he: `מבזבזים זמן, וזה לא התפקיד של המדריך. קודם חירום.` } },
+      ],
+      surTemps: { suite: 'fin', puis: { fr: `Tamar va réveiller {SOIN} elle-même. Les secours sont appelés vingt minutes plus tard.`, he: `תמר הולכת להעיר את {SOIN} בעצמה. מזעיקים עזרה עשרים דקות אחר כך.` } },
     },
   },
 };
 
 // « telephone2 » = même situation que « telephone » pour le parcours intendance (12e choix) :
-// la suite mène à la veillée au lieu du terrain vide.
+// la suite mène aux douches au lieu du terrain vide.
 (function () {
   const S = window.SCENARIO.situations;
   const base = S.telephone;
   S.telephone2 = Object.assign({}, base, {
     clone: true,
-    choix: base.choix.map((c) => Object.assign({}, c, { suite: 'veillee' })),
-    surTemps: Object.assign({}, base.surTemps, { suite: 'veillee' }),
+    choix: base.choix.map((c) => Object.assign({}, c, { suite: 'douche' })),
+    surTemps: Object.assign({}, base.surTemps, { suite: 'douche' }),
   });
 })();
