@@ -77,3 +77,15 @@ td,th{padding:.5em .7em;border-bottom:1px solid var(--bord);text-align:left}
 .zoom .auteur{color:var(--accent);font-weight:700;font-size:1rem;margin-bottom:.6rem}
 .vide{color:var(--doux);font-style:italic}
 @media (max-width:900px){.attente,.bilan{grid-template-columns:1fr}.plan{position:static;max-height:none}.ligne{grid-template-columns:2rem 1fr}.ligne .jauge{grid-column:2}}
+/* version difficile : critère + questions piège */
+.consigne.piege,.titreq.piege{color:#fbbf24}
+.etape2{margin-top:.4rem}
+.crits{display:flex;flex-wrap:wrap;gap:.5rem}
+.crit{flex:1 1 30%;min-width:88px;background:var(--carte);color:var(--texte);border:2px solid var(--bord);padding:.55em .4em;display:flex;flex-direction:column;align-items:center;gap:.15em;font-weight:500;font-size:.85rem;line-height:1.2}
+.crit b{font-size:1.4rem}
+.crit.choisie{border-color:var(--accent);background:#3a2c08}
+.ligne.seulbon{border-color:var(--vert);background:#12301e}
+.explic.vertbis{background:#12301e;border-color:var(--vert)}
+.crits-bilan{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.8rem 0}
+.pastille{background:var(--carte);border:1px solid var(--bord);border-radius:999px;padding:.3em .8em}
+.pastille.bon{border-color:var(--vert);background:#12301e}

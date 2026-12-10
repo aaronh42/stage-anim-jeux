@@ -27,10 +27,16 @@ window.Cri = {
     const rep = (joueur && joueur.rep) || {};
     return vague.questions.filter((q) => Cri.repondu(rep[q.id])).length;
   },
+  // Choix d'un joueur sur une question « intrus » : { i: option, c: critère }
+  choixDe: (r) => (r === undefined || r === null || r === '' ? null : typeof r === 'number' ? { i: r } : r),
+  // 1 point pour la bonne option, 1 point de plus pour le bon critère
+  points(q, r) {
+    const ch = Cri.choixDe(r); if (!ch || ch.i !== q.cible) return 0;
+    return q.bon ? 2 : 1 + ((q.criteres || []).includes(ch.c) ? 1 : 0);
+  },
   score(joueur) {
     const rep = (joueur && joueur.rep) || {};
-    let s = 0;
-    CRI.liste.forEach(({ v, q }) => { if (v.type === 'intrus' && rep[q.id] === q.intrus) s++; });
-    return s;
+    return CRI.liste.reduce((s, { v, q }) => s + (v.type === 'intrus' ? Cri.points(q, rep[q.id]) : 0), 0);
   },
+  scoreMax: () => CRI.liste.filter((x) => x.v.type === 'intrus').length * 2,
 };
