@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formateur · Sujets CRI et sous-objectifs</title>
+<link rel="stylesheet" href="../commun/style.css">
+<link rel="stylesheet" href="cri.css">
+</head>
+<body class="admin">
+<div id="bandeau"></div>
+<header id="barre"></header>
+<main id="main"></main>
+
+<script src="../commun/lib/firebase-app-compat.js"></script>
+<script src="../commun/lib/firebase-database-compat.js"></script>
+<script src="../commun/lib/qrcode.js"></script>
+<script src="../commun/config.js"></script>
+<script src="../commun/store.js"></script>
+<script src="contenu.js"></script>
+<script src="cri.js"></script>
+<script>
+const E = Util.echapper;
+const main = document.getElementById('main'), barre = document.getElementById('barre');
+if (!Store.enLigne) document.getElementById('bandeau').innerHTML = '<div class="bandeau-test">Mode test local : ouvre la page joueur dans un autre onglet de ce navigateur pour essayer.</div>';
+
+let code = localStorage.getItem('cri-admin-code');
+let etat = null, joueurs = {}, stops = [], vue = 'suivi', noms = false, scores = false;
+const chemin = (s = '') => CRI.RACINE + code + s;
+const lienJoueur = () => new URL('./?p=' + code, location.href).href;
+const V = () => (etat && etat.version) || 'fr';
+const T = (t, p) => Cri.tx(t, V(), p);
+const maj = (o) => Store.update(chemin('/etat'), o);
+const LETTRES = 'ABCDEF';
+
+function suivre() {
+  stops.forEach((f) => f()); stops = [];
+  if (!code) { etat = null; return rendre(); }
+  stops.push(Store.on(chemin('/etat'), (v) => { etat = v; rendre(); }));
+  stops.push(Store.on(chemin('/joueurs'), (v) => { joueurs = v || {}; rendre(); }));
+}
+
+async function nouvellePartie(version) {
+  if (etat && Object.keys(joueurs).length && !confirm('Créer une nouvelle partie ? La partie en cours restera enregistrée mais ne sera plus affichée.')) return;
+  code = Util.codePartie();
+  await Store.set(chemin(), { etat: { statut: 'attente', version, ouvertes: 0, bilan: false, q: 0, revele: false, cree: Date.now() } });
+  localStorage.setItem('cri-admin-code', code); vue = 'suivi'; suivre();
+}
+function quitter() { code = null; localStorage.removeItem('cri-admin-code'); suivre(); }
+
+function rendreBarre() {
+  const bt = (id, txt, act) => `<button class="sec ${act ? 'actif' : ''}" data-a="${id}">${txt}</button>`;
+  const enBilan = etat && etat.bilan;
+  barre.innerHTML = `<h1>🎯 Sujets CRI et sous-objectifs</h1>
+    ${code && etat ? `<span>Partie <span class="code">${E(code)}</span></span>
+      <span class="doux">${Object.keys(joueurs).length} joueur(s) · ${V() === 'bi' ? 'version Israël (hébreu + français)' : 'version France'}</span><span class="esp"></span>
+      ${bt('attente', '1. Inscriptions', !enBilan && etat.statut === 'attente')}
+      ${bt('jeu', '2. Vagues', !enBilan && etat.statut === 'jeu')}
+      ${bt('bilan', '3. Bilan', enBilan)}
+      <button data-a="quitter" class="sec">Nouvelle partie</button>` : '<span class="esp"></span>'}`;
+  barre.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === 'quitter') return (!Object.keys(joueurs).length || confirm('Quitter cette partie pour en créer une nouvelle ?')) && quitter();
+    if (a === 'bilan') return maj({ bilan: true });
+    maj({ statut: a, bilan: false });
+  });
+}
+
+function rendre() {
+  rendreBarre();
+  if (!code || !etat) {
+    main.innerHTML = `<div class="accueil"><div><p style="font-size:4rem;margin:0">🎯</p><h2>Sujets CRI et sous-objectifs MALIN</h2>
+      <p class="doux">${CRI.vagues.map((v) => v.emoji + ' ' + E(v.titre[0]) + ' (' + v.questions.length + ')').join('<br>')}</p>
+      <p><button data-v="fr">🇫🇷 Version France</button><button data-v="bi">🇮🇱 Version Israël (hébreu + français)</button></p></div></div>`;
+    main.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => nouvellePartie(b.dataset.v));
+    return;
+  }
+  if (etat.bilan) return vueBilan();
+  if (etat.statut === 'attente') return vueAttente();
+  vueVagues();
+}
+
+function vueAttente() {
+  const l = Object.values(joueurs).sort((a, b) => a.rejoint - b.rejoint);
+  main.innerHTML = `<div class="attente">
+    <div class="qr">${Util.qrSvg(lienJoueur(), 'min(440px,70vh)')}</div>
+    <div><h2 style="font-size:2.2rem">Scanne le QR code pour jouer</h2>
+      <p class="doux" style="word-break:break-all">ou va sur <b>${E(lienJoueur().replace(/^https?:\/\//, ''))}</b></p>
+      <p>Code de la partie : <span style="font-size:2rem;font-weight:900;letter-spacing:.2em;color:var(--accent)">${E(code)}</span></p>
+      <h3>${l.length} inscrit(s)</h3>
+      <div class="noms">${l.map((j) => `<span class="nom">${E(j.nom)}</span>`).join('') || '<span class="doux">En attente des premiers joueurs…</span>'}</div>
+      <p style="margin-top:2rem"><button id="go" style="font-size:1.3rem" ${l.length ? '' : 'disabled'}>▶ Lancer la vague 1</button></p>
+    </div></div>`;
+  document.getElementById('go').onclick = () => maj({ statut: 'jeu', ouvertes: Math.max(1, etat.ouvertes || 0) });
+}
+
+function vueVagues() {
+  const o = etat.ouvertes || 0;
+  const l = Object.entries(joueurs).map(([pid, j]) => ({ pid, ...j })).sort((a, b) => a.nom.localeCompare(b.nom));
+  main.innerHTML = `<h2>Vagues</h2>
+    <p class="doux">Les joueurs avancent à leur rythme dans les vagues ouvertes. Quand tout le monde a fini, ouvre la suivante, ou fais d'abord le bilan de cette vague.</p>
+    <div class="vagues">${CRI.vagues.map((v, i) => {
+      const finis = l.filter((j) => Cri.nbFaits(j, v) === v.questions.length).length;
+      return `<div class="v ${i < o ? 'ouverte' : ''}"><b>${v.emoji} ${E(v.titre[0])}</b><br>
+        <span class="doux petit">${v.questions.length} question(s)</span><br>
+        ${i < o ? `<span class="vert">Ouverte · ${finis} / ${l.length} ont fini</span>`
+          : i === o ? `<button data-o="${i + 1}" style="margin-top:.5rem">▶ Ouvrir</button>` : '<span class="doux petit">Pas encore ouverte</span>'}</div>`; }).join('')}</div>
+    <p><label><input type="checkbox" id="sc" style="width:auto" ${scores ? 'checked' : ''}> Afficher les points (intrus trouvés)</label></p>
+    <table><tr><th>Joueur</th>${CRI.vagues.slice(0, Math.max(o, 1)).map((v) => `<th>${v.emoji} Vague ${v.id.slice(1)}</th>`).join('')}${scores ? '<th>Points</th>' : ''}</tr>
+    ${l.map((j) => `<tr><td><b>${E(j.nom)}</b></td>${CRI.vagues.slice(0, Math.max(o, 1)).map((v) => { const n = Cri.nbFaits(j, v), t = v.questions.length;
+      return `<td><div class="prog ${n === t ? 'fini' : ''}"><div style="width:${100 * n / t}%"></div></div><span class="doux petit">${n} / ${t}</span></td>`; }).join('')}
+      ${scores ? `<td><b>${Cri.score(j)}</b> / ${CRI.liste.filter((y) => y.v.type === 'intrus').length}</td>` : ''}</tr>`).join('')}</table>
+    <p style="margin-top:1.5rem"><button id="bil" style="font-size:1.2rem">🔎 Passer au bilan</button>
+      <span class="doux petit">Pendant le bilan, les téléphones affichent « Regarde l'écran du formateur ».</span></p>
+    <div class="coin">${Util.qrSvg(lienJoueur(), 120)}<br>Retardataires : code <b>${E(code)}</b></div>`;
+  main.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => maj({ ouvertes: +b.dataset.o }));
+  document.getElementById('sc').onchange = (e) => { scores = e.target.checked; vueVagues(); };
+  document.getElementById('bil').onclick = () => {
+    const premiere = CRI.liste.findIndex((x) => x.iv === Math.max(0, o - 1));
+    maj({ bilan: true, q: premiere < 0 ? 0 : premiere, revele: false, zoom: null });
+  };
+}
+
+/* ------------------------------------------------------------ BILAN */
+function stats(q) {
+  const c = q.options ? q.options.map(() => []) : null, reps = [];
+  Object.entries(joueurs).forEach(([pid, j]) => {
+    const r = j.rep && j.rep[q.id];
+    if (!Cri.repondu(r)) return;
+    if (c) { if (c[r]) c[r].push(j.nom); } else reps.push({ pid, nom: j.nom, r });
+  });
+  const tot = c ? c.reduce((s, x) => s + x.length, 0) : reps.length;
+  return { c, reps: reps.sort((a, b) => a.nom.localeCompare(b.nom)), tot, pct: c && tot ? Math.round(100 * c[q.intrus].length / tot) : null };
+}
+function aller(k) { if (k < 0 || k >= CRI.liste.length) return; maj({ q: k, revele: false, zoom: null }); }
+
+function texteRep(r) {
+  const vide = '<span class="vide">(pas de réponse)</span>';
+  if (Array.isArray(r)) return r.length ? `<ol>${r.map((t) => `<li><span dir="auto">${E(t)}</span></li>`).join('')}</ol>` : vide;
+  return r ? `<span dir="auto">${E(r)}</span>` : vide;
+}
+
+function vueBilan() {
+  const k = Math.min(etat.q || 0, CRI.liste.length - 1), x = CRI.liste[k], { v, q } = x, st = stats(q);
+  // plan à gauche
+  let plan = '', courante = -1;
+  CRI.liste.forEach((y, i) => {
+    if (y.iv !== courante) { courante = y.iv; plan += `<h4>${y.v.emoji} Vague ${y.iv + 1}${y.iv >= (etat.ouvertes || 0) ? ' (fermée)' : ''}</h4>`; }
+    const s = stats(y.q);
+    const info = y.v.type === 'intrus' ? (s.pct == null ? '–' : s.pct + ' %') : s.tot + ' rép.';
+    plan += `<button class="${i === k ? 'ici' : ''}" data-k="${i}"><span>Question ${y.iq + 1}</span><span>${info}</span></button>`;
+  });
+
+  let corps = `<p class="doux">${v.emoji} ${E(v.titre[0])} · question ${x.iq + 1} / ${v.questions.length} · ${st.tot} réponse(s)</p>`;
+  if (v.type === 'intrus') {
+    corps += `<div class="titreq">${T(v.consigne)}</div>
+      ${q.sujet ? `<div class="sujet"><div class="etiq">Sujet d'activité</div>${T(q.sujet)}</div>` : ''}
+      ${q.options.map((o, i) => {
+        const n = st.c[i].length, cl = etat.revele ? (i === q.intrus ? 'intrus' : 'ok') : '';
+        return `<div class="ligne ${cl}"><span class="lettre">${etat.revele && i === q.intrus ? '❌' : LETTRES[i]}</span><div>${T(o, v.so ? CRI.EDEC : null)}</div>
+          <div class="jauge"><div style="width:${st.tot ? 100 * n / st.tot : 0}%"></div><span>${n} joueur${n > 1 ? 's' : ''}</span></div>
+          ${noms && n ? `<div class="qui">${st.c[i].map(E).join(', ')}</div>` : ''}</div>`; }).join('')}
+      ${etat.revele ? `<div class="explic">${T(q.pourquoi)}</div>
+        <div class="mieux"><div class="etiq">Exemple de reformulation</div>${T(q.mieux, v.so ? CRI.EDEC : null)}</div>
+        <p class="doux">${st.pct == null ? '' : `${st.pct} % ont trouvé l'intrus (${st.c[q.intrus].length} / ${st.tot})`}</p>`
+        : `<p><button id="rev" style="font-size:1.2rem">Montrer l'intrus</button></p>`}`;
+  } else {
+    const titre = v.type === 'sujet'
+      ? `<div class="titreq">${T(v.consigne)}</div><div class="sujet theme"><div class="etiq">Thème</div>${T(q.theme)}</div>`
+      : `<div class="titreq">${T(v.consigne)}</div><div class="sujet"><div class="etiq">Sujet d'activité</div>${T(q.sujet)}</div>`;
+    const ex = `<div class="mieux"><div class="etiq">Exemple de réponse possible</div>${q.exemples.map((e) => `<div style="margin:.3em 0">${T(e, v.type === 'so' ? CRI.EDEC : null)}</div>`).join('')}</div>`;
+    const prefixe = v.type === 'so' ? `<div class="doux petit">${Cri.L("L'enfant doit être capable de…", 'הילד יהיה מסוגל ל…', V())}</div>` : '';
+    const iz = st.reps.findIndex((r) => r.pid === etat.zoom);
+    if (iz >= 0) {
+      const r = st.reps[iz];
+      corps += titre + `<div class="zoom">${noms ? `<div class="auteur">${E(r.nom)}</div>` : ''}${prefixe}${texteRep(r.r)}</div>
+        <div class="nav"><button class="sec" id="zp" ${iz === 0 ? 'disabled' : ''}>← Réponse précédente</button>
+          <span class="doux">${iz + 1} / ${st.reps.length}</span>
+          <button class="sec" id="zs" ${iz >= st.reps.length - 1 ? 'disabled' : ''}>Réponse suivante →</button>
+          <button class="sec" id="zt">Voir toutes les réponses</button></div>`;
+    } else {
+      corps += titre + `<p class="doux">Clique sur une réponse pour l'afficher en grand et la corriger ensemble.</p>
+        <div class="cartes">${st.reps.map((r) => `<div class="carte-rep" data-z="${r.pid}">${noms ? `<div class="auteur">${E(r.nom)}</div>` : ''}${texteRep(r.r)}</div>`).join('') || '<p class="doux">Pas encore de réponse.</p>'}</div>`;
+    }
+    corps += etat.revele ? ex : `<p style="margin-top:1.2rem"><button class="sec" id="rev">Montrer une proposition de correction</button></p>`;
+    window._reps = st.reps;
+  }
+  corps += `<div class="nav"><button class="sec" id="prec" ${k === 0 ? 'disabled' : ''}>← Question précédente</button>
+      <button class="sec" id="suiv" ${k >= CRI.liste.length - 1 ? 'disabled' : ''}>Question suivante →</button>
+      <label style="margin-left:1rem"><input type="checkbox" id="noms" style="width:auto" ${noms ? 'checked' : ''}> Afficher les prénoms</label>
+      ${etat.revele ? '<button class="sec" id="cache">Cacher la correction</button>' : ''}
+      <button class="sec" id="fin">Quitter le bilan</button></div>
+    <p class="doux petit">Clavier : ← → pour changer de question (ou de réponse en grand), Espace pour montrer la correction, Échap pour revenir.</p>`;
+
+  main.innerHTML = `<div class="bilan"><nav class="plan">${plan}</nav><section>${corps}</section></div>`;
+  main.querySelectorAll('.plan [data-k]').forEach((b) => b.onclick = () => aller(+b.dataset.k));
+  main.querySelectorAll('[data-z]').forEach((c) => c.onclick = () => maj({ zoom: c.dataset.z }));
+  const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
+  on('rev', () => maj({ revele: true }));
+  on('cache', () => maj({ revele: false }));
+  on('prec', () => aller(k - 1));
+  on('suiv', () => aller(k + 1));
+  on('fin', () => maj({ bilan: false, zoom: null }));
+  on('zp', () => zoomer(-1));
+  on('zs', () => zoomer(1));
+  on('zt', () => maj({ zoom: null }));
+  document.getElementById('noms').onchange = (e) => { noms = e.target.checked; vueBilan(); };
+}
+function zoomer(d) {
+  const reps = window._reps || [], i = reps.findIndex((r) => r.pid === etat.zoom);
+  if (i >= 0 && reps[i + d]) maj({ zoom: reps[i + d].pid });
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!etat || !etat.bilan || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = etat.q || 0;
+  if (etat.zoom) {
+    if (e.key === 'ArrowRight') zoomer(1);
+    if (e.key === 'ArrowLeft') zoomer(-1);
+    if (e.key === 'Escape') maj({ zoom: null });
+  } else {
+    if (e.key === 'ArrowRight') aller(k + 1);
+    if (e.key === 'ArrowLeft') aller(k - 1);
+  }
+  if (e.key === ' ') { e.preventDefault(); maj({ revele: !etat.revele }); }
+});
+
+suivre();
+</script>
+</body>
+</html>

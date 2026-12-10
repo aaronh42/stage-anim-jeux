@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14161f">
+<title>Sujets CRI et sous-objectifs</title>
+<link rel="stylesheet" href="../commun/style.css">
+<link rel="stylesheet" href="cri.css">
+</head>
+<body>
+<div id="bandeau"></div>
+<div id="app"></div>
+
+<script src="../commun/lib/firebase-app-compat.js"></script>
+<script src="../commun/lib/firebase-database-compat.js"></script>
+<script src="../commun/config.js"></script>
+<script src="../commun/store.js"></script>
+<script src="contenu.js"></script>
+<script src="cri.js"></script>
+<script>
+const E = Util.echapper;
+const app = document.getElementById('app');
+if (!Store.enLigne) document.getElementById('bandeau').innerHTML = '<div class="bandeau-test">Mode test local (Firebase pas configuré)</div>';
+
+let code = (new URLSearchParams(location.search).get('p') || '').toUpperCase().trim();
+let pid = null, etat = undefined, moi = undefined, cleEcran = '', choix = null, stopMoi = null;
+const V = () => (etat && etat.version) || 'fr';
+const T = (t, p) => Cri.tx(t, V(), p);
+const L = (fr, he) => Cri.L(fr, he, V());
+const memoire = Store.enLigne ? localStorage : sessionStorage;   // en test local : un joueur par onglet
+const cleLocale = () => 'cri-joueur-' + code;
+const cheminJoueur = () => CRI.RACINE + code + '/joueurs/' + pid;
+
+function demarrer() {
+  if (!code) return ecranCode();
+  pid = memoire.getItem(cleLocale());
+  Store.on(CRI.RACINE + code + '/etat', (v) => { etat = v; rendre(); });
+  ecouterMoi();
+}
+function ecouterMoi() {
+  if (stopMoi) stopMoi();
+  if (!pid) { moi = null; return; }
+  stopMoi = Store.on(cheminJoueur(), (v) => { moi = v; rendre(); });
+}
+function afficher(cle, html) {
+  if (cle === cleEcran) return false;
+  cleEcran = cle; app.innerHTML = html; window.scrollTo(0, 0); return true;
+}
+
+// Prochaine question à faire dans les vagues ouvertes
+function prochaine() {
+  const rep = (moi && moi.rep) || {};
+  return CRI.liste.find((x) => x.iv < (etat.ouvertes || 0) && !Cri.repondu(rep[x.q.id]));
+}
+
+function rendre() {
+  if (etat === undefined || (pid && moi === undefined)) return;
+  if (!etat) return ecranCode('Partie « ' + E(code) + ' » introuvable. Vérifie le code.');
+  document.documentElement.lang = V() === 'bi' ? 'he' : 'fr';
+  if (!moi) return ecranNom();
+  if (etat.bilan) return afficher('bilan', `<div class="ecran centre"><p class="gros">📺</p>
+      <h2>${L("Regarde l'écran du formateur", 'הסתכלו על המסך של המדריך')}</h2>
+      <p class="doux">${L('On corrige ensemble.', 'מתקנים ביחד.')}</p></div>`);
+  if (etat.statut === 'attente' || !etat.ouvertes) return afficher('attente', `<div class="ecran centre"><p class="gros">✅</p>
+      <h2>${L('Salut', 'שלום')} ${E(moi.nom)} !</h2>
+      <p>${L('Tu es inscrit·e. Le jeu va bientôt commencer…', 'נרשמת. המשחק יתחיל בקרוב…')}</p>
+      <p class="doux">${L("Rappel : un sujet d'activité doit être CRI (Ciblé, Référencé, Illustré) et un sous-objectif MALIN (Mesurable, Atteignable, Limité, Intéressant, Négociable).",
+        'תזכורת: נושא פעולה צריך להיות CRI (ממוקד, מקושר, מודגם) ותת-מטרה צריכה להיות MALIN (מדידה, ברת-השגה, מוגבלת, מעניינת, גמישה).')}</p></div>`);
+  const x = prochaine();
+  if (!x) {
+    const tout = (etat.ouvertes || 0) >= CRI.vagues.length;
+    return afficher('pause-' + etat.ouvertes, `<div class="ecran centre"><p class="gros">${tout ? '🎉' : '⏳'}</p>
+      <h2>${tout ? L('Terminé, merci !', 'סיימתם, תודה!') : L('Vague terminée !', 'הגל הסתיים!')}</h2>
+      <p class="doux">${tout ? L("Attends le bilan sur l'écran du formateur.", 'חכו לסיכום על המסך של המדריך.')
+        : L('Attends que le formateur lance la vague suivante.', 'חכו שהמדריך יפתח את הגל הבא.')}</p></div>`);
+  }
+  ecranQuestion(x);
+}
+
+function ecranCode(msg) {
+  cleEcran = 'code';
+  app.innerHTML = `<form class="ecran centre" id="f"><p class="gros">🎯</p><h1>Sujets CRI et sous-objectifs</h1>
+    ${msg ? `<p class="rouge">${msg}</p>` : ''}
+    <input id="c" placeholder="Code de la partie" autocapitalize="characters" maxlength="6" style="text-align:center;font-size:1.5rem;letter-spacing:.2em" value="${E(code)}">
+    <button>Rejoindre</button></form>`;
+  document.getElementById('f').onsubmit = (e) => {
+    e.preventDefault(); const c = document.getElementById('c').value.toUpperCase().trim(); if (!c) return;
+    location.search = '?p=' + encodeURIComponent(c);
+  };
+}
+
+function ecranNom() {
+  if (!afficher('nom', `<form class="ecran centre" id="f"><p class="gros">👋</p>
+    <h1>${L('Sujets CRI et sous-objectifs', 'נושאי פעולה ותתי-מטרות')}</h1>
+    <p>${L('Partie', 'משחק')} <b>${E(code)}</b></p>
+    <input id="n" placeholder="${V() === 'bi' ? 'השם שלך · Ton prénom' : 'Ton prénom'}" maxlength="24" autocomplete="given-name" required>
+    <button>${L("C'est parti", 'יוצאים לדרך')}</button></form>`)) return;
+  const n = document.getElementById('n'); n.focus();
+  document.getElementById('f').onsubmit = (e) => {
+    e.preventDefault(); const nom = n.value.trim(); if (!nom) return;
+    pid = Util.id(); memoire.setItem(cleLocale(), pid);
+    Store.set(cheminJoueur(), { nom, rejoint: Date.now() });
+    ecouterMoi();
+  };
+}
+
+function entete(x) {
+  const v = x.v;
+  return `<div class="entete"><span>${v.emoji} ${T(v.titre)}</span>
+    <span class="doux">${x.iq + 1} / ${v.questions.length}</span></div>
+    <div class="barre"><div style="width:${100 * x.iq / v.questions.length}%"></div></div>`;
+}
+
+function ecranQuestion(x) {
+  const { v, q } = x;
+  if (!afficher('q-' + q.id, '<div class="ecran-q" id="q"></div>')) return;
+  choix = null;
+  const zone = document.getElementById('q');
+  let corps = '';
+  if (v.type === 'intrus') {
+    const ordre = Cri.ordre(q.options.length, pid + q.id);
+    corps = `<p class="consigne">${T(v.consigne)}</p>
+      ${q.sujet ? `<div class="sujet"><div class="etiq">${L("Sujet d'activité", 'נושא הפעולה')}</div>${T(q.sujet)}</div>` : ''}
+      <div class="options">${ordre.map((i) => `<button class="option" data-i="${i}">${T(q.options[i], v.so ? CRI.EDEC : null)}</button>`).join('')}</div>
+      <button id="ok" class="valider" disabled>${L('Valider', 'אישור')}</button>`;
+  } else if (v.type === 'sujet') {
+    corps = `<p class="consigne">${T(v.consigne)}</p>
+      <div class="sujet theme"><div class="etiq">${L('Thème', 'נושא כללי')}</div>${T(q.theme)}</div>
+      <label class="etiq">${L("Ton sujet d'activité", 'נושא הפעולה שלך')}</label>
+      <textarea id="t0" rows="4" dir="auto" placeholder="… à travers …"></textarea>
+      <button id="ok" class="valider">${L('Envoyer', 'שליחה')}</button>`;
+  } else {
+    corps = `<p class="consigne">${T(v.consigne)}</p>
+      <div class="sujet"><div class="etiq">${L("Sujet d'activité", 'נושא הפעולה')}</div>${T(q.sujet)}</div>
+      ${[0, 1, 2].map((k) => `<label class="etiq">${L('Sous-objectif ' + (k + 1) + (k === 2 ? ' (facultatif)' : ''), 'תת-מטרה ' + (k + 1) + (k === 2 ? ' (רשות)' : ''))}</label>
+        <div class="edec">${L("L'enfant doit être capable de…", 'הילד יהיה מסוגל ל…')}</div>
+        <textarea id="t${k}" rows="2" dir="auto"></textarea>`).join('')}
+      <button id="ok" class="valider">${L('Envoyer', 'שליחה')}</button>`;
+  }
+  zone.innerHTML = entete(x) + `<div class="contenu">${corps}</div>`;
+  const ok = document.getElementById('ok');
+  if (v.type === 'intrus') {
+    zone.querySelectorAll('.option').forEach((b) => b.onclick = () => {
+      zone.querySelectorAll('.option').forEach((o) => o.classList.toggle('choisie', o === b));
+      choix = +b.dataset.i; ok.disabled = false;
+    });
+    ok.onclick = () => { if (choix !== null) envoyer(q.id, choix); };
+  } else {
+    ok.onclick = () => {
+      const textes = [...zone.querySelectorAll('textarea')].map((t) => t.value.trim()).filter(Boolean);
+      if (!textes.length && !confirm(V() === 'bi' ? 'לשלוח בלי תשובה? · Envoyer sans réponse ?' : 'Envoyer sans réponse ?')) return;
+      envoyer(q.id, v.type === 'sujet' ? (textes[0] || '') : (textes.length ? textes : ''));
+    };
+  }
+}
+
+function envoyer(id, valeur) {
+  document.getElementById('ok').disabled = true;
+  if (navigator.vibrate) navigator.vibrate(15);
+  Store.set(cheminJoueur() + '/rep/' + id, valeur);
+}
+
+demarrer();
+</script>
+</body>
+</html>
