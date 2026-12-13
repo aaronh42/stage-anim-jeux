@@ -29,9 +29,9 @@ window.Histoire = (function () {
   }
 
   const MINUTEURS = {
-    scenario: { nom: 'Selon le scénario (de 15 s à 2 min)', f: (n) => n.temps },
+    scenario: { nom: 'Selon le scénario (de 1 à 2 min)', f: (n) => n.temps },
     long: { nom: 'Tout à 3 minutes', f: () => 180 },
-    court: { nom: 'Tout à 15 secondes (stress)', f: () => 15 },
+    minute: { nom: 'Tout à 1 minute', f: () => 60 },
     double: { nom: 'Temps du scénario × 2', f: (n) => n.temps * 2 },
   };
   const duree = (n, reglage) => (MINUTEURS[reglage] || MINUTEURS.scenario).f(n);
