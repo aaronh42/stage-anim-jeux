@@ -43,6 +43,14 @@
   .vig img{width:100%;height:150px;object-fit:cover;display:block;background:#000}
   .vig b{font-size:1.4rem}
   .petit{font-size:.85rem}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.5rem 0;text-align:left}
+  .mode{background:var(--carte);border:2px solid var(--bord);border-radius:16px;padding:1rem 1.2rem;cursor:pointer;display:flex;flex-direction:column;gap:.4rem}
+  .mode:has(input:checked){border-color:var(--accent)}
+  .mode input{width:auto}
+  select{font:inherit;padding:.4em .6em;border-radius:10px;background:#0f1118;color:var(--texte);border:1px solid var(--bord)}
+  .chrono{font-size:4.5rem;font-weight:900;margin:0;color:var(--accent);min-height:1.2em}
+  .chrono.urgent{color:var(--rouge)}
+  .nom.repondu{background:#14532d;border-color:var(--vert)}
   @media (max-width:900px){.attente,.deb{grid-template-columns:1fr}.deb .media{height:55vh}}
 </style>
 </head>
@@ -54,10 +62,10 @@
 <script src="../commun/lib/firebase-app-compat.js"></script>
 <script src="../commun/lib/firebase-database-compat.js"></script>
 <script src="../commun/lib/qrcode.js"></script>
-<script src="../commun/config.js"></script>
-<script src="../commun/store.js"></script>
-<script src="medias.js"></script>
-<script src="jeu.js"></script>
+<script src="../commun/config.js?v=2"></script>
+<script src="../commun/store.js?v=2"></script>
+<script src="medias.js?v=2"></script>
+<script src="jeu.js?v=2"></script>
 <script>
 const E = Util.echapper;
 const main = document.getElementById('main'), barre = document.getElementById('barre');
@@ -75,11 +83,21 @@ function suivre() {
   stops.push(Store.on(chemin('/joueurs'), (v) => { joueurs = v || {}; rendre(); }));
 }
 
-async function nouvellePartie() {
+// Retour à l'écran de création (choix du mode)
+function nouvellePartie() {
   if (etat && Object.keys(joueurs).length && !confirm('Créer une nouvelle partie ? La partie en cours restera enregistrée mais ne sera plus affichée.')) return;
+  code = null; localStorage.removeItem('swipe-admin-code'); cleMedia = ''; suivre();
+}
+async function creerPartie(mode, chrono) {
   code = Util.codePartie();
-  await Store.set(chemin(), { etat: { statut: 'attente', cree: Date.now() } });
-  localStorage.setItem('swipe-admin-code', code); cleMedia = ''; suivre();
+  await Store.set(chemin(), { etat: { statut: 'attente', cree: Date.now(), mode, chrono } });
+  localStorage.setItem('swipe-admin-code', code); localStorage.setItem('swipe-admin-mode', mode); localStorage.setItem('swipe-admin-chrono', chrono);
+  cleMedia = ''; suivre();
+}
+const projete = () => etat && etat.mode === 'ecran';
+function lancer() {
+  if (projete() && etat.courant == null) return montrerMedia(0, { statut: 'jeu' });
+  statut('jeu');
 }
 function statut(s, extra = {}) { return Store.update(chemin('/etat'), Object.assign({ statut: s }, extra)); }
 function allerDebrief() {
@@ -101,6 +119,7 @@ function rendreBarre() {
     const a = b.dataset.a;
     if (a === 'nouvelle') return nouvellePartie();
     if (a === 'debrief') return etat.statut === 'debrief' ? null : allerDebrief();
+    if (a === 'jeu') return lancer();
     statut(a);
   });
 }
@@ -109,12 +128,26 @@ function rendre() {
   rendreBarre();
   if (!code || !etat) {
     cleMedia = '';
-    main.innerHTML = `<div class="accueil"><div><p style="font-size:4rem;margin:0">👍👎</p><h2>Bien ou pas bien ?</h2>
-      <p class="doux">${MEDIAS.length} photos et vidéos chargées.</p><button id="go" style="font-size:1.3rem">Créer une partie</button></div></div>`;
-    document.getElementById('go').onclick = nouvellePartie; return;
+    const modeMemo = localStorage.getItem('swipe-admin-mode') || 'ecran', chronoMemo = localStorage.getItem('swipe-admin-chrono') ?? '15';
+    main.innerHTML = `<div class="accueil"><div style="max-width:900px"><p style="font-size:4rem;margin:0">👍👎</p><h2>Bien ou pas bien ?</h2>
+      <p class="doux">${MEDIAS.length} photos et vidéos chargées. Comment veux-tu jouer ?</p>
+      <div class="modes">
+        <label class="mode"><input type="radio" name="mode" value="ecran" ${modeMemo === 'ecran' ? 'checked' : ''}><b>📽️ Projeté au tableau</b>
+          <span class="doux">Les médias passent sur cet écran (avec le son), un par un. Les téléphones servent seulement à répondre.</span></label>
+        <label class="mode"><input type="radio" name="mode" value="telephone" ${modeMemo === 'telephone' ? 'checked' : ''}><b>📱 Sur les téléphones</b>
+          <span class="doux">Chacun voit les médias sur son téléphone et avance à son rythme.</span></label>
+      </div>
+      <p id="choixChrono">Temps pour répondre :
+        <select id="chrono">${[['0', 'pas de chrono (je passe à la main)'], ['10', '10 secondes'], ['15', '15 secondes'], ['20', '20 secondes'], ['30', '30 secondes']].map(([v, t]) => `<option value="${v}" ${v === chronoMemo ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <br><span class="doux petit">Pour une vidéo, le chrono démarre à la fin de la vidéo.</span></p>
+      <button id="go" style="font-size:1.3rem">Créer la partie</button></div></div>`;
+    const majChrono = () => { document.getElementById('choixChrono').style.display = main.querySelector('input[name=mode]:checked').value === 'ecran' ? '' : 'none'; };
+    main.querySelectorAll('input[name=mode]').forEach((r) => r.onchange = majChrono); majChrono();
+    document.getElementById('go').onclick = () => creerPartie(main.querySelector('input[name=mode]:checked').value, +document.getElementById('chrono').value);
+    return;
   }
   const s = etat.statut;
-  if (s !== 'debrief') cleMedia = '';
+  if (s !== 'debrief' && !(s === 'jeu' && projete())) cleMedia = '';
   if (s === 'attente') return vueAttente();
   if (s === 'jeu') return vueJeu();
   if (s === 'classement') return vueClassement();
@@ -132,10 +165,11 @@ function vueAttente() {
       <div class="noms">${noms.map((j) => `<span class="nom">${E(j.nom)}</span>`).join('') || '<span class="doux">En attente des premiers joueurs…</span>'}</div>
       <p style="margin-top:2rem"><button id="lancer" style="font-size:1.3rem" ${noms.length ? '' : 'disabled'}>▶ Lancer la partie</button></p>
     </div></div>`;
-  document.getElementById('lancer').onclick = () => statut('jeu');
+  document.getElementById('lancer').onclick = lancer;
 }
 
 function vueJeu() {
+  if (projete()) return vueJeuProjete();
   const cl = Jeu.classement(joueurs).sort((a, b) => montrerScores ? 0 : a.nom.localeCompare(b.nom));
   const finis = cl.filter((l) => l.fini).length;
   main.innerHTML = `<h2>Partie en cours · ${finis} / ${cl.length} ont terminé</h2>
@@ -151,8 +185,63 @@ function vueJeu() {
   document.getElementById('cl').onclick = () => statut('classement');
 }
 
+// ------------------------------------------------------------ mode projeté
+// etat.courant = index du média affiché, etat.ouvert = réponses acceptées,
+// etat.debuts[id] = heure (serveur) d'affichage, etat.finChrono = heure (de cet ordinateur) de fin du chrono
+function montrerMedia(k, extra = {}) {
+  const id = MEDIAS[k].id;
+  return Store.update(chemin('/etat'), Object.assign({ courant: k, ouvert: true, finChrono: null, ['debuts/' + id]: Store.horodatage() }, extra));
+}
+function clore() { if (etat.ouvert) Store.update(chemin('/etat'), { ouvert: false, finChrono: null }); }
+function demarrerChrono() {
+  if (etat.chrono > 0 && etat.ouvert && !etat.finChrono) Store.update(chemin('/etat'), { finChrono: Date.now() + etat.chrono * 1000 });
+}
+setInterval(() => {
+  const el = document.getElementById('chronoAff');
+  if (!etat || etat.statut !== 'jeu' || !projete() || !el) return;
+  if (!etat.ouvert) { el.textContent = '⏹'; return; }
+  if (!etat.finChrono) { el.textContent = etat.chrono > 0 ? '…' : ''; return; }
+  const r = Math.ceil((etat.finChrono - Date.now()) / 1000);
+  el.textContent = Math.max(0, r) + ' s';
+  el.classList.toggle('urgent', r <= 3);
+  if (r <= 0) clore();
+}, 200);
+
+function vueJeuProjete() {
+  const k = Math.min(etat.courant || 0, MEDIAS.length - 1); const m = MEDIAS[k];
+  if (cleMedia !== 'jeu-' + m.id) {
+    cleMedia = 'jeu-' + m.id;
+    main.innerHTML = `<div class="deb"><div class="media" id="media">${m.type === 'video'
+      ? `<video id="vid" src="${E(m.src)}" poster="${E(m.poster || '')}" controls playsinline autoplay preload="auto"></video>`
+      : `<img src="${E(m.src)}" alt="">`}</div><div id="panneau"></div></div>`;
+    const v = document.getElementById('vid');
+    if (v) {
+      v.play().catch(() => {}); // si le navigateur bloque la lecture auto, le formateur clique sur ▶
+      v.onended = demarrerChrono;
+    } else demarrerChrono();
+    const suiv = MEDIAS[k + 1]; if (suiv) { const pre = suiv.type === 'video' ? document.createElement('video') : new Image(); pre.preload = 'auto'; pre.src = suiv.src; }
+  }
+  const liste = Object.entries(joueurs).sort((a, b) => a[1].nom.localeCompare(b[1].nom));
+  const ont = liste.filter(([, j]) => j.rep && j.rep[m.id]).length;
+  const dernier = k >= MEDIAS.length - 1;
+  document.getElementById('panneau').innerHTML = `
+    <p class="doux">Média ${k + 1} / ${MEDIAS.length}${m.type === 'video' ? ' · vidéo' : ''}</p>
+    <p class="chrono" id="chronoAff"></p>
+    <p class="stat" style="font-size:3rem">${ont} / ${liste.length}</p><p class="doux" style="margin-top:0">${etat.ouvert ? 'ont répondu' : 'ont répondu · réponses closes'}</p>
+    <div class="noms">${liste.map(([, j]) => `<span class="nom ${j.rep && j.rep[m.id] ? 'repondu' : ''}">${j.rep && j.rep[m.id] ? '✓ ' : ''}${E(j.nom)}</span>`).join('')}</div>
+    <div class="nav">
+      ${etat.ouvert ? '<button class="sec" id="clore">⏹ Clore les réponses</button>' : ''}
+      ${dernier ? '<button id="fin">🏆 Afficher le classement</button>' : '<button id="suiv">Média suivant →</button>'}
+    </div>
+    <p class="doux petit">Raccourci : → pour passer au média suivant. Les réponses restent secrètes jusqu'au débrief.</p>
+    <div class="coin" style="position:static;display:inline-block;margin-top:1rem">${Util.qrSvg(lienJoueur(), 90)}<br>Retardataires : <b>${E(code)}</b></div>`;
+  const c = document.getElementById('clore'); if (c) c.onclick = clore;
+  const sv = document.getElementById('suiv'); if (sv) sv.onclick = () => montrerMedia(k + 1);
+  const f = document.getElementById('fin'); if (f) f.onclick = () => statut('classement', { ouvert: false });
+}
+
 function vueClassement() {
-  const cl = Jeu.classement(joueurs);
+  const cl = Jeu.classement(joueurs, etat);
   const marche = (l, med, h) => l ? `<div class="marche" style="height:${h}px"><div class="med">${med}</div><div class="n">${E(l.nom)}</div><div>${l.score} / ${MEDIAS.length}</div><div class="doux petit">${l.fini ? Util.duree(l.temps) : 'pas fini'}</div></div>` : '';
   main.innerHTML = `<h2 class="centre" style="font-size:2.2rem">🏆 Classement</h2>
     <div class="podium">${marche(cl[1], '🥈', 230)}${marche(cl[0], '🥇', 280)}${marche(cl[2], '🥉', 200)}</div>
@@ -217,6 +306,9 @@ function vueDebrief() {
 function aller(k) { const o = ordreDeb(); if (k < 0 || k >= o.length) return; Store.update(chemin('/etat'), { debrief: k, revele: false }); }
 
 document.addEventListener('keydown', (e) => {
+  if (etat && etat.statut === 'jeu' && projete() && e.key === 'ArrowRight' && e.target.tagName !== 'INPUT') {
+    const k = etat.courant || 0; if (k < MEDIAS.length - 1) montrerMedia(k + 1); return;
+  }
   if (!etat || etat.statut !== 'debrief' || vue !== 'media' || e.target.tagName === 'INPUT') return;
   const i = etat.debrief || 0;
   if (e.key === 'ArrowRight') aller(i + 1);

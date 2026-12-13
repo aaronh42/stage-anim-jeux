@@ -28,6 +28,8 @@
   .aide{display:flex;justify-content:space-between;font-size:1.1rem}
   .vignette{max-height:38vh;max-width:100%;border-radius:14px;align-self:center;object-fit:contain;background:#000}
   .resultat{font-size:1.6rem;font-weight:800}
+  .carte-proj{display:flex;align-items:center;justify-content:center;background:var(--carte);border:2px dashed var(--bord);text-align:center;font-size:1.3rem}
+  .carte-proj .consigne{pointer-events:none}
 </style>
 </head>
 <body>
@@ -36,10 +38,10 @@
 
 <script src="../commun/lib/firebase-app-compat.js"></script>
 <script src="../commun/lib/firebase-database-compat.js"></script>
-<script src="../commun/config.js"></script>
-<script src="../commun/store.js"></script>
-<script src="medias.js"></script>
-<script src="jeu.js"></script>
+<script src="../commun/config.js?v=2"></script>
+<script src="../commun/store.js?v=2"></script>
+<script src="medias.js?v=2"></script>
+<script src="jeu.js?v=2"></script>
 <script>
 const E = Util.echapper;
 const app = document.getElementById('app');
@@ -78,8 +80,10 @@ function rendre() {
     return afficher('tard', `<div class="ecran centre"><p class="gros">⏱️</p><h2>La partie est terminée</h2><p class="doux">Regarde l'écran du formateur.</p></div>`);
   }
   if (etat.statut === 'attente') return afficher('attente', `<div class="ecran centre"><p class="gros">✅</p><h2>Salut ${E(moi.nom)} !</h2><p>Tu es inscrit·e. La partie va bientôt commencer…</p>
+      ${etat.mode === 'ecran' ? '<p><b>Les photos et vidéos passeront sur le grand écran.</b> Ton téléphone sert juste à répondre.</p>' : ''}
       <div class="aide doux"><span>⬅️ Pas bien</span><span>Bien ➡️</span></div>
       <p class="doux">Swipe la photo ou la vidéo à <b class="vert">droite</b> si c'est une bonne pratique, à <b class="rouge">gauche</b> sinon. Tu peux aussi utiliser les boutons.</p></div>`);
+  if (etat.statut === 'jeu' && etat.mode === 'ecran') return ecranProjete();
   if (etat.statut === 'jeu') return moi.fin ? ecranFini() : ecranJeu();
   if (etat.statut === 'classement') return ecranClassement();
   if (etat.statut === 'debrief') return ecranDebrief();
@@ -187,7 +191,7 @@ function choisir(c) {
   if (verrou || !courant) return; verrou = true;
   const m = courant; const r = { c, t: Date.now() };
   repondu[m.id] = r;
-  Store.set(cheminJoueur() + '/rep/' + m.id, r);
+  Store.set(cheminJoueur() + '/rep/' + m.id, { c, t: Store.horodatage() });
   const carte = document.querySelector('.carte');
   if (navigator.vibrate) navigator.vibrate(15);
   if (carte) {
@@ -196,9 +200,32 @@ function choisir(c) {
     carte.style.transform = `translateX(${c === 'droite' ? '' : '-'}150vw) rotate(${c === 'droite' ? 30 : -30}deg)`;
     const v = carte.querySelector('video'); if (v) setTimeout(() => v.pause(), 280);
   }
+  if (etat.mode === 'ecran') { courant = null; return; } // l'écran « réponse enregistrée » arrive avec la mise à jour
   setTimeout(() => { verrou = false; carteSuivante(); }, 300);
 }
-document.addEventListener('keydown', (e) => { if (cleEcran !== 'jeu') return; if (e.key === 'ArrowLeft') choisir('gauche'); if (e.key === 'ArrowRight') choisir('droite'); });
+document.addEventListener('keydown', (e) => { if (cleEcran !== 'jeu' && !cleEcran.endsWith('-ouvert')) return; if (e.key === 'ArrowLeft') choisir('gauche'); if (e.key === 'ArrowRight') choisir('droite'); });
+
+// ------------------------------------------------- mode écran projeté
+// Le média passe au tableau ; ici, une carte à swiper (ou deux boutons) pour répondre.
+function ecranProjete() {
+  const k = etat.courant || 0; const m = MEDIAS[k]; if (!m) return;
+  const r = moi.rep && moi.rep[m.id];
+  const cle = 'proj-' + m.id + '-' + (r ? r.c : (etat.ouvert ? 'ouvert' : 'clos'));
+  const entete = `<div class="entete"><span>Média ${k + 1} / ${MEDIAS.length}</span><span class="doux">${E(moi.nom)}</span></div>
+    <div class="barre"><div style="width:${100 * k / MEDIAS.length}%"></div></div>`;
+  if (r) return afficher(cle, entete + `<div class="ecran centre"><p class="gros">${r.c === 'droite' ? '👍' : '👎'}</p>
+    <h2>Réponse enregistrée : ${Jeu.libelle(r.c)}</h2><p class="doux">Regarde l'écran, le prochain média arrive…</p></div>`);
+  if (!etat.ouvert) return afficher(cle, entete + `<div class="ecran centre"><p class="gros">⏱️</p><h2>Trop tard pour celui-ci</h2>
+    <p class="doux">Sois prêt·e pour le prochain !</p></div>`);
+  if (!afficher(cle, entete + `<div class="pile" id="pile"><div class="carte carte-proj"><div class="tampon oui">BIEN</div><div class="tampon non">PAS BIEN</div>
+      <div class="consigne"><p class="gros">📽️</p><p>Regarde l'écran</p><p class="doux">puis swipe ⬅️ pas bien · bien ➡️</p></div></div></div>
+    <div class="boutons"><button class="non" id="bNon">✗ Pas bien</button><button class="oui" id="bOui">✓ Bien</button></div>`)) return;
+  courant = m; verrou = false;
+  repondu = Object.assign({}, moi.rep || {});
+  document.getElementById('bNon').onclick = () => choisir('gauche');
+  document.getElementById('bOui').onclick = () => choisir('droite');
+  activerGlisser(document.querySelector('.carte'));
+}
 
 function terminer() {
   courant = null;
@@ -216,7 +243,7 @@ async function ecranClassement() {
   if (cleEcran === 'classement') return; cleEcran = 'classement';
   app.innerHTML = '<div class="ecran centre"><p class="doux">Chargement…</p></div>';
   const joueurs = await Store.get(Jeu.RACINE + code + '/joueurs');
-  const cl = Jeu.classement(joueurs); const l = cl.find((x) => x.pid === pid);
+  const cl = Jeu.classement(joueurs, etat); const l = cl.find((x) => x.pid === pid);
   if (cleEcran !== 'classement') return;
   const med = l && l.rang <= 3 ? ['🥇', '🥈', '🥉'][l.rang - 1] : '🏁';
   app.innerHTML = `<div class="ecran centre"><p class="gros">${med}</p><h2>${l ? l.rang + (l.rang === 1 ? 'er' : 'e') + ' sur ' + cl.length : ''}</h2>

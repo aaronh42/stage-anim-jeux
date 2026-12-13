@@ -51,7 +51,7 @@ Si tu préfères, envoie-moi simplement le bloc copié et je fais la modificatio
 ## Le jour du stage
 
 - Sur l'ordinateur relié au vidéoprojecteur, ouvre **`https://TON-SITE.netlify.app/swipe/admin.html`**.
-- **Créer une partie** → le QR code s'affiche. Les animateurs le scannent, tapent leur prénom et apparaissent à l'écran.
+- **Créer une partie** en choisissant le mode : **📽️ projeté au tableau** (les médias passent sur l'écran avec le son, un par un, les téléphones servent juste à répondre ; chrono au choix, qui démarre à la fin des vidéos) ou **📱 sur les téléphones** (chacun à son rythme). Le QR code s'affiche. Les animateurs le scannent, tapent leur prénom et apparaissent à l'écran.
 - **▶ Lancer la partie** → chacun swipe à son rythme (ordre au hasard pour chacun). Tu vois la progression de chacun en direct.
 - **🏆 Afficher le classement** → podium à l'écran, chaque téléphone affiche son rang.
 - **🔎 Débrief** → média par média : répartition des réponses, « Révéler la réponse » (barre Espace), % de bonnes réponses, et si tu veux, qui s'est trompé. « Vue d'ensemble » montre tous les médias avec leur % ; « Trier : les plus ratés d'abord » est pratique pour cibler la discussion. Les flèches ← → du clavier changent de média.

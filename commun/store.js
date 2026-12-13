@@ -20,6 +20,8 @@ window.Store = (function () {
         r.on('value', h, (e) => console.error(e));
         return () => r.off('value', h);
       },
+      // horodatage du serveur (même horloge pour tous les appareils)
+      horodatage: () => firebase.database.ServerValue.TIMESTAMP,
       onConnexion(cb) {
         const r = db.ref('.info/connected');
         r.on('value', (s) => cb(!!s.val()));
@@ -61,6 +63,7 @@ window.Store = (function () {
     remove: (p) => ecrire(() => poser(p, null)),
     get: (p) => Promise.resolve(getAt(lire(), p)),
     on(p, cb) { const l = { p, cb }; ecouteurs.add(l); setTimeout(() => cb(getAt(lire(), p)), 0); return () => ecouteurs.delete(l); },
+    horodatage: () => Date.now(),
     onConnexion(cb) { cb(true); },
   };
 })();
