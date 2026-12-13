@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900" font-family="Arial,Helvetica,sans-serif">
+<defs>
+ <pattern id="pierre" width="60" height="40" patternUnits="userSpaceOnUse"><rect width="60" height="40" fill="#e9dcc3"/><path d="M0 20h60M30 0v20M0 40V20M60 40V20" stroke="#d6c4a3" stroke-width="2"/></pattern>
+ <pattern id="sol" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#a9a39a"/><circle cx="4" cy="5" r="3" fill="#bdb6ab"/><circle cx="12" cy="12" r="3.5" fill="#968f85"/></pattern>
+ <g id="palette"><rect width="100" height="8" fill="#c49a5c"/><rect y="8" width="10" height="10" fill="#a77d43"/><rect x="45" y="8" width="10" height="10" fill="#a77d43"/><rect x="90" y="8" width="10" height="10" fill="#a77d43"/><rect y="18" width="100" height="6" fill="#c49a5c"/></g>
+ <g id="kc"><circle r="9" fill="#fff" stroke="#1d4ed8" stroke-width="2"/><text y="3.5" font-size="8" text-anchor="middle" fill="#1d4ed8" font-weight="bold">כשר</text></g>
+<g id="cer"><rect width="38" height="95" fill="#7c2d12" stroke="#431407" stroke-width="2"/><rect x="4" y="8" width="30" height="20" fill="#facc15"/><text x="19" y="22" font-size="7.5" text-anchor="middle" font-weight="bold" fill="#7c2d12">TRÉSOR</text><circle cx="19" cy="55" r="12" fill="#a16207"/><circle cx="15" cy="52" r="4" fill="#fde68a"/><circle cx="23" cy="59" r="4" fill="#fde68a"/><text x="19" y="86" font-size="7" text-anchor="middle" fill="#fde68a">choco</text></g>
+</defs>
+<rect width="600" height="560" fill="url(#pierre)"/>
+<rect y="560" width="600" height="340" fill="url(#sol)"/>
+<rect y="552" width="600" height="10" fill="#cbb89a"/>
+<text x="300" y="34" font-size="22" text-anchor="middle" font-weight="bold" fill="#6b5536">RÉSERVE — INTENDANCE</text>
+
+<!-- panneau d'affichage (bonne pratique) -->
+<rect x="30" y="55" width="230" height="170" rx="6" fill="#b98a54" stroke="#7a5a33" stroke-width="5"/>
+<rect x="42" y="68" width="62" height="80" fill="#fff"/><text x="73" y="84" font-size="11" text-anchor="middle" font-weight="bold">MENUS</text>
+<path d="M50 96h46M50 106h40M50 116h44M50 126h36M50 136h42" stroke="#999" stroke-width="3"/>
+<rect x="114" y="68" width="62" height="80" fill="#fee2e2"/><text x="145" y="84" font-size="10" text-anchor="middle" font-weight="bold" fill="#b91c1c">ALLERGIES</text>
+<path d="M122 96h46M122 106h40M122 116h44M122 126h30" stroke="#d99" stroke-width="3"/>
+<rect x="186" y="68" width="62" height="80" fill="#dbeafe"/><text x="217" y="84" font-size="10" text-anchor="middle" font-weight="bold" fill="#1d4ed8">HYGIÈNE</text>
+<text x="217" y="110" font-size="22" text-anchor="middle">🧼</text><path d="M194 126h46M194 136h40" stroke="#99b" stroke-width="3"/>
+<rect x="60" y="160" width="170" height="52" fill="#fef9c3"/><text x="145" y="181" font-size="11" text-anchor="middle" font-weight="bold">RELEVÉS TEMPÉRATURE</text><text x="145" y="200" font-size="10" text-anchor="middle">voir sur chaque frigo</text>
+<circle cx="73" cy="64" r="4" fill="#ef4444"/><circle cx="145" cy="64" r="4" fill="#ef4444"/><circle cx="217" cy="64" r="4" fill="#ef4444"/>
+
+<!-- coin petit-déj au fond, caché -->
+<rect x="45" y="300" width="230" height="16" fill="#8b5e34"/><rect x="55" y="316" width="10" height="120" fill="#6b4423"/><rect x="255" y="316" width="10" height="120" fill="#6b4423"/>
+<rect x="60" y="262" width="34" height="38" fill="#f59e0b" stroke="#92400e"/><text x="77" y="285" font-size="8" text-anchor="middle">CONF.</text>
+<ellipse cx="135" cy="290" rx="30" ry="12" fill="#d4a056"/><ellipse cx="135" cy="286" rx="26" ry="8" fill="#e8bb72"/>
+<rect x="180" y="255" width="26" height="45" fill="#fff" stroke="#999"/><text x="193" y="282" font-size="8" text-anchor="middle">LAIT</text>
+<rect x="215" y="262" width="40" height="38" fill="#fde68a" stroke="#b45309"/><text x="235" y="285" font-size="8" text-anchor="middle">PAIN</text>
+<rect x="70" y="236" width="180" height="22" rx="4" fill="#0ea5e9"/><text x="160" y="252" font-size="13" text-anchor="middle" fill="#fff" font-weight="bold">☕ COIN PETIT-DÉJ</text>
+<!-- mur de cartons devant -->
+<g stroke="#8a6a3a" stroke-width="2">
+<rect x="20" y="330" width="95" height="75" fill="#c8a06a"/><rect x="115" y="330" width="95" height="75" fill="#d1aa74"/><rect x="210" y="330" width="95" height="75" fill="#c49a62"/>
+<rect x="20" y="405" width="95" height="75" fill="#d1aa74"/><rect x="115" y="405" width="95" height="75" fill="#c49a62"/><rect x="210" y="405" width="95" height="75" fill="#c8a06a"/>
+<rect x="20" y="480" width="95" height="75" fill="#c49a62"/><rect x="115" y="480" width="95" height="75" fill="#c8a06a"/><rect x="210" y="480" width="95" height="75" fill="#d1aa74"/>
+</g>
+<g font-size="11" text-anchor="middle" fill="#5b4320" font-weight="bold"><text x="67" y="372">ÉCHARPES</text><text x="162" y="372">MATÉRIEL</text><text x="257" y="372">JEUX</text><text x="67" y="447">BÂCHES</text><text x="162" y="447">VAISSELLE</text><text x="257" y="447">DÉCO</text><text x="67" y="522">CORDES</text><text x="162" y="522">LAMPES</text><text x="257" y="522">TENTES</text></g>
+<use href="#palette" x="20" y="555" transform="scale(1)"/><use href="#palette" x="120" y="555"/><use href="#palette" x="205" y="555"/>
+
+<!-- étagère sur palettes -->
+<rect x="330" y="120" width="12" height="470" fill="#6b7280"/><rect x="578" y="120" width="12" height="470" fill="#6b7280"/>
+<g fill="#9ca3af"><rect x="330" y="230" width="260" height="8"/><rect x="330" y="340" width="260" height="8"/><rect x="330" y="450" width="260" height="8"/><rect x="330" y="560" width="260" height="8"/></g>
+<use href="#palette" x="335" y="568"/><use href="#palette" x="440" y="568"/><rect x="335" y="568" width="250" height="8" fill="#c49a5c"/>
+<!-- étagère 1 : céréales toutes pareilles -->
+<use href="#cer" x="350" y="135"/> <use href="#cer" x="395" y="135"/> <use href="#cer" x="440" y="135"/> <use href="#cer" x="485" y="135"/> <use href="#cer" x="530" y="135"/>
+<text x="460" y="128" font-size="10" text-anchor="middle" fill="#374151" font-weight="bold">CÉRÉALES</text>
+<!-- étagère 2 : épicerie -->
+<g stroke="#333" stroke-width="1.5">
+<rect x="348" y="262" width="44" height="78" fill="#fbbf24"/><rect x="398" y="262" width="44" height="78" fill="#fbbf24"/>
+<rect x="452" y="270" width="54" height="70" fill="#f472b6"/>
+<rect x="514" y="258" width="58" height="82" fill="#fef3c7"/></g>
+<text x="370" y="300" font-size="10" text-anchor="middle" font-weight="bold">PÂTES</text><text x="420" y="300" font-size="10" text-anchor="middle" font-weight="bold">PÂTES</text>
+<use href="#kc" x="370" y="325"/><use href="#kc" x="420" y="325"/>
+<text x="479" y="296" font-size="10" text-anchor="middle" font-weight="bold" fill="#fff">BISCUITS</text><text x="479" y="310" font-size="9" text-anchor="middle" fill="#fff">« Délice »</text><text x="479" y="324" font-size="8" text-anchor="middle" fill="#fff">au beurre</text>
+<text x="543" y="290" font-size="10" text-anchor="middle" font-weight="bold">RIZ</text><text x="543" y="304" font-size="9" text-anchor="middle">5 kg</text><use href="#kc" x="543" y="325"/>
+<!-- étagère 3 : conserves + alcool -->
+<g fill="#d1d5db" stroke="#6b7280" stroke-width="1.5"><rect x="348" y="392" width="30" height="48" rx="3"/><rect x="382" y="392" width="30" height="48" rx="3"/><rect x="416" y="392" width="30" height="48" rx="3"/></g>
+<g font-size="8" text-anchor="middle" font-weight="bold"><text x="363" y="414">MAÏS</text><text x="397" y="414">THON</text><text x="431" y="414">TOMATE</text></g>
+<use href="#kc" x="397" y="430"/>
+<path d="M468 440v-52q0-10 6-14v-20h10v20q6 4 6 14v52z" fill="#7f1d1d" stroke="#3f0d0d" stroke-width="2"/><rect x="470" y="398" width="18" height="22" fill="#fef3c7"/><text x="479" y="412" font-size="7" text-anchor="middle" font-weight="bold">VIN</text>
+<g fill="#ca8a04" stroke="#713f12" stroke-width="1.5"><rect x="500" y="395" width="22" height="45" rx="4"/><rect x="524" y="395" width="22" height="45" rx="4"/><rect x="548" y="395" width="22" height="45" rx="4"/></g>
+<rect x="498" y="412" width="74" height="16" fill="#fff"/><text x="535" y="424" font-size="10" text-anchor="middle" font-weight="bold">BIÈRE x6</text>
+<!-- étagère 4 : javel avec la nourriture -->
+<rect x="350" y="488" width="60" height="72" fill="#fef3c7" stroke="#333"/><text x="380" y="520" font-size="10" text-anchor="middle" font-weight="bold">SUCRE</text><use href="#kc" x="380" y="545"/>
+<rect x="418" y="488" width="60" height="72" fill="#fff" stroke="#333"/><text x="448" y="520" font-size="10" text-anchor="middle" font-weight="bold">FARINE</text><use href="#kc" x="448" y="545"/>
+<path d="M496 560v-55q0-8 8-12h14v-12h16v12h8q8 4 8 12v55z" fill="#fde047" stroke="#854d0e" stroke-width="2"/><rect x="500" y="512" width="46" height="26" fill="#dc2626"/><text x="523" y="530" font-size="11" text-anchor="middle" fill="#fff" font-weight="bold">JAVEL</text><text x="523" y="552" font-size="12" text-anchor="middle">☠</text>
+
+<!-- devant : sac de farine par terre -->
+<path d="M50 850q-10-70 10-120l25-14h90l25 14q20 50 10 120z" fill="#f5f0e6" stroke="#8a7a60" stroke-width="3"/>
+<text x="130" y="785" font-size="16" text-anchor="middle" font-weight="bold" fill="#5b4320">FARINE</text><text x="130" y="808" font-size="14" text-anchor="middle" fill="#5b4320">25 kg</text>
+<!-- caisse avec chips ouvert -->
+<rect x="235" y="700" width="110" height="110" fill="#b88a4a" stroke="#7a5a33" stroke-width="3"/><path d="M235 735h110M235 775h110" stroke="#7a5a33" stroke-width="3"/>
+<path d="M255 700l-6-62 18 6 16-8 18 8 14-6-6 62z" fill="#facc15" stroke="#a16207" stroke-width="2"/><text x="285" y="680" font-size="11" text-anchor="middle" font-weight="bold" fill="#b91c1c">CHIPS</text>
+<ellipse cx="262" cy="640" rx="7" ry="4" fill="#fde68a"/><ellipse cx="300" cy="636" rx="7" ry="4" fill="#fde68a"/><ellipse cx="320" cy="700" rx="6" ry="3.5" fill="#fde68a"/><ellipse cx="350" cy="820" rx="6" ry="3.5" fill="#fde68a"/>
+<!-- yaourts posés sur un carton -->
+<use href="#palette" x="390" y="836"/><use href="#palette" x="480" y="836"/>
+<rect x="395" y="760" width="180" height="76" fill="#c8a06a" stroke="#8a6a3a" stroke-width="2"/><text x="485" y="808" font-size="12" text-anchor="middle" fill="#5b4320" font-weight="bold">ASSIETTES CARTON</text>
+<g><rect x="410" y="700" width="140" height="60" rx="5" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+<g fill="#fff" stroke="#0369a1" stroke-width="1.5"><path d="M420 712h24l-3 40h-18z"/><path d="M452 712h24l-3 40h-18z"/><path d="M484 712h24l-3 40h-18z"/><path d="M516 712h24l-3 40h-18z"/></g>
+<text x="480" y="696" font-size="12" text-anchor="middle" font-weight="bold" fill="#0369a1">YAOURTS NATURE x24</text>
+<text x="555" y="752" font-size="14">💧</text></g>
+<text x="300" y="888" font-size="11" text-anchor="middle" fill="#3f3f46">Illustration créée pour le jeu</text>
+</svg>

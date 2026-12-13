@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formateur · EEIF Guessr</title>
+<link rel="stylesheet" href="../commun/style.css">
+<link rel="stylesheet" href="guessr.css">
+</head>
+<body class="admin">
+<div id="bandeau"></div>
+<header id="barre"></header>
+<main id="main"></main>
+
+<script src="../commun/lib/firebase-app-compat.js"></script>
+<script src="../commun/lib/firebase-database-compat.js"></script>
+<script src="../commun/lib/qrcode.js"></script>
+<script src="../commun/config.js"></script>
+<script src="../commun/store.js"></script>
+<script src="scenes.js"></script>
+<script src="guessr.js"></script>
+<script>
+const E = Util.echapper;
+const main = document.getElementById('main'), barre = document.getElementById('barre');
+if (!Store.enLigne) document.getElementById('bandeau').innerHTML = '<div class="bandeau-test">Mode test local : ouvre la page joueur dans un autre onglet de ce navigateur pour essayer.</div>';
+
+let code = localStorage.getItem('guessr-admin-code');
+let etat = null, joueurs = {}, stops = [];
+// débrief (local à cet écran) : salle affichée, erreurs dévoilées, erreur sélectionnée, points des joueurs
+let ds = 0, devoile = {}, sel = null, points = true, noms = false;
+const chemin = (s = '') => GUESSR.RACINE + code + s;
+const lienJoueur = () => new URL('./?p=' + code, location.href).href;
+const V = () => (etat && etat.version) || 'fr';
+const T = (t) => G.tx(t, V());
+const maj = (o) => Store.update(chemin('/etat'), o);
+
+function suivre() {
+  stops.forEach((f) => f()); stops = [];
+  if (!code) { etat = null; return rendre(); }
+  stops.push(Store.on(chemin('/etat'), (v) => { etat = v; rendre(); }));
+  stops.push(Store.on(chemin('/joueurs'), (v) => { joueurs = v || {}; rendre(); }));
+}
+
+async function nouvellePartie(version) {
+  if (etat && Object.keys(joueurs).length && !confirm('Créer une nouvelle partie ? La partie en cours restera enregistrée mais ne sera plus affichée.')) return;
+  code = Util.codePartie();
+  await Store.set(chemin(), { etat: { statut: 'attente', version, cree: Date.now() } });
+  localStorage.setItem('guessr-admin-code', code); ds = 0; devoile = {}; sel = null; suivre();
+}
+function quitter() { code = null; localStorage.removeItem('guessr-admin-code'); suivre(); }
+
+function rendreBarre() {
+  const bt = (id, txt) => `<button class="sec ${etat.statut === id ? 'actif' : ''}" data-a="${id}">${txt}</button>`;
+  barre.innerHTML = `<h1>🔎 EEIF Guessr · intendance</h1>
+    ${code && etat ? `<span>Partie <span class="code">${E(code)}</span></span>
+      <span class="doux">${Object.keys(joueurs).length} joueur(s) · ${V() === 'bi' ? 'version Israël (hébreu + français)' : 'version France'}</span><span class="esp"></span>
+      ${bt('attente', '1. Inscriptions')}${bt('jeu', '2. Jeu')}${bt('classement', '3. Classement')}${bt('debrief', '4. Débrief')}
+      <button data-a="quitter" class="sec">Nouvelle partie</button>` : '<span class="esp"></span>'}`;
+  barre.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === 'quitter') return (!Object.keys(joueurs).length || confirm('Quitter cette partie pour en créer une nouvelle ?')) && quitter();
+    maj({ statut: a });
+  });
+}
+
+function rendre() {
+  rendreBarre();
+  if (!code || !etat) {
+    main.innerHTML = `<div class="accueil"><div><p style="font-size:4rem;margin:0">🔎</p><h2>EEIF Guessr · spécial intendance</h2>
+      <p class="doux">${GUESSR.salles.length} salles · ${GUESSR.total} erreurs à trouver sur les photos, chacun sur son téléphone.<br>
+      Puis classement et débrief erreur par erreur sur cet écran.</p>
+      <p><button data-v="fr">🇫🇷 Version France</button><button data-v="bi">🇮🇱 Version Israël (hébreu + français)</button></p></div></div>`;
+    main.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => nouvellePartie(b.dataset.v));
+    return;
+  }
+  if (etat.statut === 'attente') return vueAttente();
+  if (etat.statut === 'jeu') return vueJeu();
+  if (etat.statut === 'classement') return vueClassement();
+  vueDebrief();
+}
+
+function vueAttente() {
+  const l = Object.values(joueurs).sort((a, b) => a.rejoint - b.rejoint);
+  main.innerHTML = `<div class="attente">
+    <div class="qr">${Util.qrSvg(lienJoueur(), 'min(440px,70vh)')}</div>
+    <div><h2 style="font-size:2.2rem">Scanne le QR code pour jouer</h2>
+      <p class="doux" style="word-break:break-all">ou va sur <b>${E(lienJoueur().replace(/^https?:\/\//, ''))}</b></p>
+      <p>Code de la partie : <span style="font-size:2rem;font-weight:900;letter-spacing:.2em;color:var(--accent)">${E(code)}</span></p>
+      <h3>${l.length} inscrit(s)</h3>
+      <div class="noms">${l.map((j) => `<span class="nom">${E(j.nom)}</span>`).join('') || '<span class="doux">En attente des premiers joueurs…</span>'}</div>
+      <p style="margin-top:2rem"><button id="go" style="font-size:1.3rem" ${l.length ? '' : 'disabled'}>▶ Lancer la visite</button></p>
+      <p class="doux petit">Chacun avance à son rythme dans les ${GUESSR.salles.length} salles. Dans chaque salle, on a autant d'essais que d'erreurs + ${GUESSR.ESSAIS_EN_PLUS}.</p>
+    </div></div>`;
+  document.getElementById('go').onclick = () => maj({ statut: 'jeu', lance: Date.now() });
+}
+
+function vueJeu() {
+  const l = G.classement(joueurs).sort((a, b) => a.nom.localeCompare(b.nom));
+  const finis = l.filter((j) => j.finies === GUESSR.salles.length).length;
+  main.innerHTML = `<h2>Visite en cours · ${finis} / ${l.length} ont fini</h2>
+    <table><tr><th>Joueur</th>${GUESSR.salles.map((s, i) => `<th>${i + 1}. ${E(s.titre[0])}</th>`).join('')}<th>Total</th></tr>
+    ${l.map((x) => { const j = joueurs[x.pid]; let encours = false;
+      return `<tr><td><b>${E(x.nom)}</b></td>${GUESSR.salles.map((s) => { const es = G.etat(j, s);
+        const cl = es.fini ? 'finie' : (!encours && (encours = true) ? 'encours' : '');
+        return `<td><span class="case ${cl}">${es.fini || es.taps.length ? es.trouves.size + '/' + s.erreurs.length : '·'}</span></td>`; }).join('')}
+        <td><b>${x.score}</b> / ${GUESSR.total}</td></tr>`; }).join('')}</table>
+    <p style="margin-top:1.5rem"><button id="cl" style="font-size:1.2rem">🏆 Afficher le classement</button></p>
+    <div class="coin">${Util.qrSvg(lienJoueur(), 120)}<br>Retardataires : code <b>${E(code)}</b></div>`;
+  document.getElementById('cl').onclick = () => maj({ statut: 'classement' });
+}
+
+function vueClassement() {
+  const l = G.classement(joueurs), p = (k) => l[k];
+  const bloc = (x, cl, med) => x ? `<div class="${cl}"><div style="font-size:2.4rem">${med}</div><div class="n">${E(x.nom)}</div>
+    <div>${x.score} / ${GUESSR.total}</div><div class="doux petit">${x.rates} ratée(s)${x.temps ? ' · ' + Util.duree(x.temps) : ''}</div></div>` : '<div style="visibility:hidden"></div>';
+  main.innerHTML = `<h2 class="centre">🏆 Classement</h2>
+    <div class="podium">${bloc(p(1), 'p2', '🥈')}${bloc(p(0), 'p1', '🥇')}${bloc(p(2), 'p3', '🥉')}</div>
+    <table class="liste-cl"><tr><th>#</th><th>Joueur</th><th>Erreurs trouvées</th><th>Touches ratées</th><th>Temps</th></tr>
+      ${l.map((x) => `<tr><td>${x.rang}</td><td><b>${E(x.nom)}</b>${x.finies < GUESSR.salles.length ? ' <span class="doux petit">(pas fini)</span>' : ''}</td>
+        <td>${x.score} / ${GUESSR.total}</td><td>${x.rates}</td><td>${x.temps ? Util.duree(x.temps) : '–'}</td></tr>`).join('')}</table>
+    <p class="centre" style="margin-top:1.5rem"><button id="db" style="font-size:1.2rem">🔎 Passer au débrief</button></p>`;
+  document.getElementById('db').onclick = () => maj({ statut: 'debrief' });
+}
+
+/* ------------------------------------------------------------ DÉBRIEF */
+function statsErreur(salle, e) {
+  const qui = [], pas = [];
+  Object.values(joueurs).forEach((j) => { if (!j.s || !j.s[salle.id]) return; (G.etat(j, salle).trouves.has(e.id) ? qui : pas).push(j.nom); });
+  const tot = qui.length + pas.length;
+  return { qui, pas, tot, pct: tot ? Math.round(100 * qui.length / tot) : null };
+}
+
+function vueDebrief() {
+  const salle = GUESSR.salles[ds], dv = devoile[salle.id] || (devoile[salle.id] = new Set());
+  const img = new Image(); img.src = salle.img;
+  const ratio = salle.type === 'dessin' ? '600/900' : (salle.id === 'grange' ? '3/4' : '576/1024');
+  const tous = Object.values(joueurs).flatMap((j) => G.etat(j, salle).taps);
+  const zones = salle.erreurs.map((e, k) => dv.has(e.id)
+    ? e.zones.map((z) => `<div class="zone ${sel === e.id ? 'ici' : ''}" style="left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%"><span class="num">${k + 1}</span></div>`).join('') : '').join('');
+  const pts = points ? tous.map((t) => `<div class="point ${t[2] ? 'bon' : 'rate'}" style="left:${t[0]}%;top:${t[1]}%"></div>`).join('') : '';
+
+  main.innerHTML = `<div class="debrief">
+    <div class="vue" style="--ratio:${ratio}"><img src="${salle.img}" alt="">${pts}${zones}</div>
+    <div class="cote">
+      <div class="sallesnav">${GUESSR.salles.map((s, i) => `<button class="${i === ds ? '' : 'sec'}" data-s="${i}">${i + 1}. ${E(s.titre[0])}</button>`).join('')}</div>
+      <h2 style="margin:.3rem 0 0">${T(salle.titre)}</h2>
+      <p class="doux" style="margin:0">${salle.erreurs.length} erreur(s) · ${tous.length} touche(s) des joueurs (${tous.filter((t) => t[2]).length} justes)</p>
+      ${salle.erreurs.map((e, k) => {
+        const st = statsErreur(salle, e), vu = dv.has(e.id);
+        if (!vu) return `<div class="err cachee" data-e="${e.id}"><div class="t"><span>${k + 1}. Erreur cachée · clique pour la dévoiler</span><span class="pct">${st.pct == null ? '' : st.pct + ' %'}</span></div></div>`;
+        return `<div class="err ${sel === e.id ? 'ici' : ''}" data-e="${e.id}"><div class="t"><span>${k + 1}.</span><div>${T(e.titre)}</div>
+            <span class="pct">${st.pct == null ? '–' : st.pct + ' % trouvé'}</span></div>
+          <div class="jauge"><div style="width:${st.pct || 0}%"></div></div>
+          ${sel === e.id ? `<div class="ex">${T(e.explic)}</div>${noms ? `<div class="qui">✓ ${st.qui.map(E).join(', ') || 'personne'}<br>✗ ${st.pas.map(E).join(', ') || 'personne'}</div>` : ''}` : ''}</div>`;
+      }).join('')}
+      <div class="nav" style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button id="suiv">${dv.size < salle.erreurs.length ? 'Dévoiler l’erreur suivante' : (ds < GUESSR.salles.length - 1 ? 'Salle suivante →' : 'Fin ✓')}</button>
+        <button class="sec" id="tout">Tout dévoiler</button>
+        <button class="sec" id="pts">${points ? 'Cacher' : 'Montrer'} les touches</button>
+        <label><input type="checkbox" id="noms" style="width:auto" ${noms ? 'checked' : ''}> Prénoms</label>
+      </div>
+      <p class="doux petit">Points verts = touches justes, rouges = ratées. Clavier : Espace = suivant, ← → = salle.</p>
+    </div></div>`;
+  main.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => allerSalle(+b.dataset.s));
+  main.querySelectorAll('[data-e]').forEach((b) => b.onclick = () => { dv.add(b.dataset.e); sel = b.dataset.e; vueDebrief(); });
+  document.getElementById('suiv').onclick = suivant;
+  document.getElementById('tout').onclick = () => { salle.erreurs.forEach((e) => dv.add(e.id)); sel = null; vueDebrief(); };
+  document.getElementById('pts').onclick = () => { points = !points; vueDebrief(); };
+  document.getElementById('noms').onchange = (e) => { noms = e.target.checked; vueDebrief(); };
+}
+function allerSalle(i) { if (i < 0 || i >= GUESSR.salles.length) return; ds = i; sel = null; vueDebrief(); }
+function suivant() {
+  const salle = GUESSR.salles[ds], dv = devoile[salle.id] || (devoile[salle.id] = new Set());
+  const e = salle.erreurs.find((x) => !dv.has(x.id));
+  if (e) { dv.add(e.id); sel = e.id; vueDebrief(); } else allerSalle(ds + 1);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!etat || etat.statut !== 'debrief' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === ' ') { e.preventDefault(); suivant(); }
+  if (e.key === 'ArrowRight') allerSalle(ds + 1);
+  if (e.key === 'ArrowLeft') allerSalle(ds - 1);
+});
+
+suivre();
+</script>
+</body>
+</html>

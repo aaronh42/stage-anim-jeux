@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900" font-family="Arial,Helvetica,sans-serif">
+<defs>
+ <g id="kc"><circle r="8" fill="#fff" stroke="#1d4ed8" stroke-width="2"/><text y="3" font-size="7" text-anchor="middle" fill="#1d4ed8" font-weight="bold">כשר</text></g>
+ <g id="tem"><rect width="70" height="46" rx="4" fill="#ecfeff" stroke="#0e7490" stroke-width="2"/><rect y="0" width="70" height="10" rx="3" fill="#0e7490"/></g>
+</defs>
+<rect width="600" height="900" fill="#e5e7eb"/>
+<rect y="820" width="600" height="80" fill="#9ca3af"/>
+<!-- caisson -->
+<rect x="40" y="30" width="470" height="800" rx="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="4"/>
+<rect x="62" y="52" width="426" height="756" rx="8" fill="#dbeafe"/>
+<text x="275" y="22" font-size="18" text-anchor="middle" font-weight="bold" fill="#334155">FRIGO 2 — CUISINE</text>
+<!-- porte ouverte vue de profil à droite -->
+<path d="M510 40l70 30v740l-70 20z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="4"/>
+<g fill="#cbd5e1"><rect x="518" y="240" width="56" height="8"/><rect x="518" y="480" width="56" height="8"/><rect x="518" y="700" width="56" height="8"/></g>
+<rect x="526" y="150" width="20" height="88" rx="4" fill="#fff" stroke="#64748b"/><text x="536" y="200" font-size="8" text-anchor="middle" transform="rotate(-90 536 196)">LAIT</text>
+<rect x="550" y="160" width="20" height="78" rx="4" fill="#fff" stroke="#64748b"/><text x="560" y="200" font-size="8" text-anchor="middle" transform="rotate(-90 560 200)">LAIT</text>
+<rect x="526" y="400" width="44" height="78" rx="4" fill="#fde68a" stroke="#64748b"/><text x="548" y="444" font-size="8" text-anchor="middle">JUS</text>
+<rect x="526" y="640" width="44" height="58" rx="4" fill="#fecaca" stroke="#64748b"/><text x="548" y="668" font-size="7" text-anchor="middle">KETCHUP</text>
+<!-- thermomètre -->
+<rect x="80" y="70" width="18" height="60" rx="8" fill="#fff" stroke="#64748b"/><rect x="86" y="96" width="6" height="28" fill="#ef4444"/><text x="108" y="102" font-size="11" font-weight="bold" fill="#334155">3°C</text>
+<!-- clayettes -->
+<g fill="#94a3b8"><rect x="62" y="230" width="426" height="7"/><rect x="62" y="410" width="426" height="7"/><rect x="62" y="590" width="426" height="7"/></g>
+<!-- étage 1 : repas témoins (seulement 3) -->
+<text x="300" y="80" font-size="13" font-weight="bold" fill="#0e7490" text-anchor="middle">REPAS TÉMOINS</text>
+<use href="#tem" x="150" y="150"/><use href="#tem" x="230" y="150"/><use href="#tem" x="310" y="150"/>
+<g font-size="9" text-anchor="middle" fill="#0e7490" font-weight="bold"><text x="185" y="175">lun. midi</text><text x="265" y="175">lun. soir</text><text x="345" y="175">mar. midi</text></g>
+<g font-size="8" text-anchor="middle" fill="#334155"><text x="185" y="188">poulet riz</text><text x="265" y="188">pâtes</text><text x="345" y="188">couscous</text></g>
+<rect x="150" y="96" width="230" height="40" rx="4" fill="#fff" stroke="#0e7490" stroke-dasharray="4 3"/><text x="265" y="114" font-size="10" text-anchor="middle" fill="#334155">On est vendredi soir.</text><text x="265" y="128" font-size="10" text-anchor="middle" fill="#334155">Séjour commencé lundi midi.</text>
+<rect x="400" y="160" width="70" height="66" rx="5" fill="#fef3c7" stroke="#a16207"/><text x="435" y="190" font-size="10" text-anchor="middle" font-weight="bold">FROMAGE</text><use href="#kc" x="435" y="210"/>
+<!-- étage 2 : viande crue en haut, qui coule -->
+<rect x="90" y="330" width="150" height="76" rx="6" fill="#fff" stroke="#991b1b" stroke-width="2"/><rect x="100" y="345" width="130" height="50" rx="10" fill="#b91c1c"/><path d="M110 360q30-10 60 6t50-4" stroke="#fca5a5" stroke-width="4" fill="none"/>
+<text x="165" y="325" font-size="11" text-anchor="middle" font-weight="bold" fill="#991b1b">VIANDE HACHÉE CRUE</text>
+<path d="M150 417q-4 10 0 14q4-4 0-14zM190 417q-4 12 0 16q4-4 0-16z" fill="#b91c1c"/>
+<!-- restes -->
+<rect x="270" y="300" width="190" height="106" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/><ellipse cx="365" cy="355" rx="80" ry="36" fill="#fcd34d"/><path d="M300 345q20-14 40 0t40 0t40 0M300 362q20-14 40 0t40 0t40 0" stroke="#d97706" stroke-width="3" fill="none"/>
+<path d="M285 318l25 20M330 315l-15 25" stroke="#94a3b8" stroke-width="2"/>
+<rect x="300" y="380" width="130" height="22" fill="#fff" stroke="#64748b"/><text x="365" y="395" font-size="10" text-anchor="middle" font-weight="bold">RESTES PÂTES – lundi</text>
+<!-- étage 3 : salade prête à manger sous la viande + conserve ouverte -->
+<rect x="90" y="470" width="160" height="110" rx="10" fill="#fff" stroke="#15803d" stroke-width="2"/><circle cx="130" cy="520" r="20" fill="#4ade80"/><circle cx="170" cy="515" r="18" fill="#22c55e"/><circle cx="210" cy="525" r="18" fill="#86efac"/><circle cx="150" cy="545" r="10" fill="#ef4444"/><circle cx="195" cy="550" r="9" fill="#ef4444"/>
+<text x="170" y="462" font-size="11" text-anchor="middle" font-weight="bold" fill="#15803d">SALADE DU DÎNER</text>
+<path d="M150 420q0 30 -5 60M190 420q0 30 5 60" stroke="#b91c1c" stroke-width="2" stroke-dasharray="3 5"/>
+<rect x="290" y="490" width="70" height="90" rx="4" fill="#d1d5db" stroke="#4b5563" stroke-width="2"/><ellipse cx="325" cy="490" rx="35" ry="9" fill="#facc15" stroke="#4b5563" stroke-width="2"/><path d="M345 486l25-30" stroke="#6b7280" stroke-width="3"/><text x="325" y="540" font-size="11" text-anchor="middle" font-weight="bold">MAÏS</text><text x="325" y="556" font-size="9" text-anchor="middle">(ouverte)</text>
+<rect x="385" y="500" width="80" height="80" rx="6" fill="#ffedd5" stroke="#c2410c"/><text x="425" y="535" font-size="10" text-anchor="middle" font-weight="bold">COMPOTES</text><use href="#kc" x="425" y="560"/>
+<!-- bac à légumes -->
+<rect x="80" y="620" width="390" height="170" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="3"/>
+<circle cx="140" cy="700" r="26" fill="#f97316"/><circle cx="190" cy="715" r="24" fill="#f97316"/><rect x="240" y="670" width="110" height="26" rx="13" fill="#16a34a"/><rect x="250" y="705" width="110" height="26" rx="13" fill="#15803d"/><circle cx="410" cy="705" r="28" fill="#dc2626"/>
+<text x="275" y="770" font-size="12" text-anchor="middle" fill="#64748b" font-weight="bold">LÉGUMES</text>
+<text x="300" y="880" font-size="11" text-anchor="middle" fill="#3f3f46">Illustration créée pour le jeu</text>
+</svg>
