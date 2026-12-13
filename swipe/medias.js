@@ -61,8 +61,17 @@ window.MEDIAS = [
     "commentaire": ""
   },
   {
-    "id": "m07",
+    "id": "m32",
     "numero": 7,
+    "type": "photo",
+    "src": "medias/m32.jpg",
+    "bonne": "droite",
+    "fichier_origine": "57fedf07-image.png",
+    "commentaire": ""
+  },
+  {
+    "id": "m07",
+    "numero": 8,
     "type": "video",
     "src": "medias/m07.mp4",
     "poster": "medias/m07.jpg",
@@ -72,7 +81,7 @@ window.MEDIAS = [
   },
   {
     "id": "m08",
-    "numero": 8,
+    "numero": 9,
     "type": "video",
     "src": "medias/m08.mp4",
     "poster": "medias/m08.jpg",
@@ -82,7 +91,7 @@ window.MEDIAS = [
   },
   {
     "id": "m09",
-    "numero": 9,
+    "numero": 10,
     "type": "photo",
     "src": "medias/m09.jpg",
     "bonne": "gauche",
@@ -91,7 +100,7 @@ window.MEDIAS = [
   },
   {
     "id": "m29",
-    "numero": 10,
+    "numero": 11,
     "type": "video",
     "src": "medias/m29.mp4",
     "poster": "medias/m29.jpg",
@@ -101,7 +110,7 @@ window.MEDIAS = [
   },
   {
     "id": "m30",
-    "numero": 11,
+    "numero": 12,
     "type": "video",
     "src": "medias/m30.mp4",
     "poster": "medias/m30.jpg",
@@ -111,7 +120,7 @@ window.MEDIAS = [
   },
   {
     "id": "m10",
-    "numero": 12,
+    "numero": 13,
     "type": "photo",
     "src": "medias/m10.jpg",
     "bonne": "gauche",
@@ -120,7 +129,7 @@ window.MEDIAS = [
   },
   {
     "id": "m11",
-    "numero": 13,
+    "numero": 14,
     "type": "photo",
     "src": "medias/m11.jpg",
     "bonne": "gauche",
@@ -129,7 +138,7 @@ window.MEDIAS = [
   },
   {
     "id": "m12",
-    "numero": 14,
+    "numero": 15,
     "type": "photo",
     "src": "medias/m12.jpg",
     "bonne": "gauche",
@@ -138,7 +147,7 @@ window.MEDIAS = [
   },
   {
     "id": "m13",
-    "numero": 15,
+    "numero": 16,
     "type": "video",
     "src": "medias/m13.mp4",
     "poster": "medias/m13.jpg",
@@ -148,7 +157,7 @@ window.MEDIAS = [
   },
   {
     "id": "m14",
-    "numero": 16,
+    "numero": 17,
     "type": "photo",
     "src": "medias/m14.jpg",
     "bonne": "gauche",
@@ -157,7 +166,7 @@ window.MEDIAS = [
   },
   {
     "id": "m15",
-    "numero": 17,
+    "numero": 18,
     "type": "video",
     "src": "medias/m15.mp4",
     "poster": "medias/m15.jpg",
@@ -167,7 +176,7 @@ window.MEDIAS = [
   },
   {
     "id": "m16",
-    "numero": 18,
+    "numero": 19,
     "type": "photo",
     "src": "medias/m16.jpg",
     "bonne": "droite",
@@ -175,8 +184,18 @@ window.MEDIAS = [
     "commentaire": ""
   },
   {
+    "id": "m35",
+    "numero": 20,
+    "type": "video",
+    "src": "medias/m35.mp4",
+    "poster": "medias/m35.jpg",
+    "bonne": "droite",
+    "fichier_origine": "VIDEO-2026-12-08-21-13-27.mp4",
+    "commentaire": ""
+  },
+  {
     "id": "m17",
-    "numero": 19,
+    "numero": 21,
     "type": "video",
     "src": "medias/m17.mp4",
     "poster": "medias/m17.jpg",
@@ -186,7 +205,7 @@ window.MEDIAS = [
   },
   {
     "id": "m18",
-    "numero": 20,
+    "numero": 22,
     "type": "video",
     "src": "medias/m18.mp4",
     "poster": "medias/m18.jpg",
@@ -196,7 +215,7 @@ window.MEDIAS = [
   },
   {
     "id": "m19",
-    "numero": 21,
+    "numero": 23,
     "type": "video",
     "src": "medias/m19.mp4",
     "poster": "medias/m19.jpg",
@@ -206,7 +225,7 @@ window.MEDIAS = [
   },
   {
     "id": "m20",
-    "numero": 22,
+    "numero": 24,
     "type": "video",
     "src": "medias/m20.mp4",
     "poster": "medias/m20.jpg",
@@ -216,7 +235,7 @@ window.MEDIAS = [
   },
   {
     "id": "m31",
-    "numero": 23,
+    "numero": 25,
     "type": "video",
     "src": "medias/m31.mp4",
     "poster": "medias/m31.jpg",
@@ -226,7 +245,7 @@ window.MEDIAS = [
   },
   {
     "id": "m21",
-    "numero": 24,
+    "numero": 26,
     "type": "photo",
     "src": "medias/m21.jpg",
     "bonne": "droite",
@@ -235,7 +254,7 @@ window.MEDIAS = [
   },
   {
     "id": "m22",
-    "numero": 25,
+    "numero": 27,
     "type": "photo",
     "src": "medias/m22.jpg",
     "bonne": "gauche",
@@ -244,7 +263,7 @@ window.MEDIAS = [
   },
   {
     "id": "m23",
-    "numero": 26,
+    "numero": 28,
     "type": "video",
     "src": "medias/m23.mp4",
     "poster": "medias/m23.jpg",
@@ -253,8 +272,27 @@ window.MEDIAS = [
     "commentaire": ""
   },
   {
+    "id": "m34",
+    "numero": 29,
+    "type": "video",
+    "src": "medias/m34.mp4",
+    "poster": "medias/m34.jpg",
+    "bonne": "droite",
+    "fichier_origine": "VIDEO-2026-12-08-21-08-15.mp4",
+    "commentaire": ""
+  },
+  {
+    "id": "m33",
+    "numero": 30,
+    "type": "photo",
+    "src": "medias/m33.jpg",
+    "bonne": "droite",
+    "fichier_origine": "ff816fbb-image.png",
+    "commentaire": ""
+  },
+  {
     "id": "m24",
-    "numero": 27,
+    "numero": 31,
     "type": "photo",
     "src": "medias/m24.jpg",
     "bonne": "droite",
@@ -262,8 +300,18 @@ window.MEDIAS = [
     "commentaire": ""
   },
   {
+    "id": "m36",
+    "numero": 32,
+    "type": "video",
+    "src": "medias/m36.mp4",
+    "poster": "medias/m36.jpg",
+    "bonne": "droite",
+    "fichier_origine": "VIDEO-2026-12-08-21-17-12.mp4",
+    "commentaire": ""
+  },
+  {
     "id": "m25",
-    "numero": 28,
+    "numero": 33,
     "type": "photo",
     "src": "medias/m25.jpg",
     "bonne": "gauche",
@@ -272,7 +320,7 @@ window.MEDIAS = [
   },
   {
     "id": "m26",
-    "numero": 29,
+    "numero": 34,
     "type": "photo",
     "src": "medias/m26.jpg",
     "bonne": "droite",
@@ -281,7 +329,7 @@ window.MEDIAS = [
   },
   {
     "id": "m27",
-    "numero": 30,
+    "numero": 35,
     "type": "photo",
     "src": "medias/m27.jpg",
     "bonne": "droite",
@@ -290,7 +338,7 @@ window.MEDIAS = [
   },
   {
     "id": "m28",
-    "numero": 31,
+    "numero": 36,
     "type": "video",
     "src": "medias/m28.mp4",
     "poster": "medias/m28.jpg",
