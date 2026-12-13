@@ -120,9 +120,12 @@ function ecranQuestion(x) {
   let corps = '';
   if (v.type === 'intrus') {
     const ordre = Cri.ordre(q.options.length, pid + q.id);
-    corps = `<p class="consigne">${T(v.consigne)}</p>
+    const crits = CRI.CRITERES[v.crit];
+    corps = `<p class="consigne ${q.bon ? 'piege' : ''}">${T(q.bon ? v.consigneBon : v.consigne)}</p>
       ${q.sujet ? `<div class="sujet"><div class="etiq">${L("Sujet d'activité", 'נושא הפעולה')}</div>${T(q.sujet)}</div>` : ''}
       <div class="options">${ordre.map((i) => `<button class="option" data-i="${i}">${T(q.options[i], v.so ? CRI.EDEC : null)}</button>`).join('')}</div>
+      ${q.bon ? '' : `<div class="etape2"><label class="etiq">${L("Quel critère n'est pas respecté ?", 'איזה קריטריון לא מתקיים?')}</label>
+        <div class="crits">${Object.entries(crits).map(([k, n]) => `<button class="crit" data-c="${k}"><b>${k}</b><span>${V() === 'bi' ? E(n[1]) + '<br>' : ''}${E(n[0])}</span></button>`).join('')}</div></div>`}
       <button id="ok" class="valider" disabled>${L('Valider', 'אישור')}</button>`;
   } else if (v.type === 'sujet') {
     corps = `<p class="consigne">${T(v.consigne)}</p>
@@ -141,11 +144,17 @@ function ecranQuestion(x) {
   zone.innerHTML = entete(x) + `<div class="contenu">${corps}</div>`;
   const ok = document.getElementById('ok');
   if (v.type === 'intrus') {
+    let crit = null;
+    const pret = () => { ok.disabled = choix === null || (!q.bon && !crit); };
     zone.querySelectorAll('.option').forEach((b) => b.onclick = () => {
       zone.querySelectorAll('.option').forEach((o) => o.classList.toggle('choisie', o === b));
-      choix = +b.dataset.i; ok.disabled = false;
+      choix = +b.dataset.i; pret();
     });
-    ok.onclick = () => { if (choix !== null) envoyer(q.id, choix); };
+    zone.querySelectorAll('.crit').forEach((b) => b.onclick = () => {
+      zone.querySelectorAll('.crit').forEach((o) => o.classList.toggle('choisie', o === b));
+      crit = b.dataset.c; pret();
+    });
+    ok.onclick = () => { if (!ok.disabled) envoyer(q.id, q.bon ? { i: choix } : { i: choix, c: crit }); };
   } else {
     ok.onclick = () => {
       const textes = [...zone.querySelectorAll('textarea')].map((t) => t.value.trim()).filter(Boolean);
