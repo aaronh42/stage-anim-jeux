@@ -9,9 +9,17 @@ window.Jeu = {
   },
   nbReponses: (j) => Object.keys((j && j.rep) || {}).filter((id) => Jeu.media(id)).length,
   // Classement : score décroissant, puis temps le plus court ; les non-finis après.
-  classement(joueurs) {
+  // En mode écran projeté, le temps = somme des délais de réponse (depuis l'affichage de chaque média).
+  classement(joueurs, etat) {
+    const projete = etat && etat.mode === 'ecran';
+    const debuts = (etat && etat.debuts) || {};
+    const tempsProjete = (j) => Object.entries(j.rep || {}).reduce((s, [id, r]) => s + (debuts[id] && r.t ? Math.max(0, r.t - debuts[id]) : 0), 0);
     return Object.entries(joueurs || {})
-      .map(([pid, j]) => ({ pid, nom: j.nom, score: Jeu.score(j), n: Jeu.nbReponses(j), fini: !!j.fin, temps: j.fin && j.debut ? j.fin - j.debut : null }))
+      .map(([pid, j]) => {
+        const fini = projete ? true : !!j.fin;
+        const temps = projete ? tempsProjete(j) : (j.fin && j.debut ? j.fin - j.debut : null);
+        return { pid, nom: j.nom, score: Jeu.score(j), n: Jeu.nbReponses(j), fini, temps };
+      })
       .sort((a, b) => b.score - a.score || (b.fini - a.fini) || (a.temps ?? 1e15) - (b.temps ?? 1e15) || a.nom.localeCompare(b.nom))
       .map((l, i) => ({ ...l, rang: i + 1 }));
   },
